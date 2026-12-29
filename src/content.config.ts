@@ -1,0 +1,51 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+import { CONTENT_DIR } from './config/content';
+
+/**
+ * The editorial rules of `docs/editorial.md`, as a schema.
+ *
+ * `sources`, `checked`, `group` and `related` are typed but optional here, so
+ * that the four refusals of the site all come from one validator
+ * (`src/lib/validate.ts`) and carry one message format: the file and the
+ * field that is wrong.
+ */
+const entries = defineCollection({
+	loader: glob({
+		base: CONTENT_DIR,
+		pattern: '{zh,en}/*.md',
+		// The route is the file name, so the id keeps the language folder and
+		// the file name as written.
+		generateId: ({ entry }) => entry.replace(/\.md$/, ''),
+	}),
+	schema: z.object({
+		title: z.string(),
+		summary: z.string(),
+		group: z.string().optional(),
+		sources: z
+			.array(
+				z.object({
+					title: z.string(),
+					author: z.string(),
+					url: z.string(),
+					archive: z.string(),
+					paid: z.boolean().optional(),
+				}),
+			)
+			.optional(),
+		tried: z
+			.object({
+				date: z.coerce.date(),
+				with: z.string(),
+				cost: z.string(),
+			})
+			.optional(),
+		checked: z.coerce.date().optional(),
+		related: z.array(z.string()).optional(),
+		order: z.number().int().optional(),
+	}),
+});
+
+export const collections = { entries };

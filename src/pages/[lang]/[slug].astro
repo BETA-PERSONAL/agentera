@@ -1,0 +1,117 @@
+---
+import { getEntry, render } from 'astro:content';
+
+import Base from '../../layouts/Base.astro';
+import { UI } from '../../lib/labels';
+import { counterpart, entryPath, formatDate, getEntries, languageHomePath } from '../../lib/entries';
+
+export async function getStaticPaths() {
+	const entries = await getEntries();
+	return entries.map((entry) => ({
+		params: { lang: entry.lang, slug: entry.slug },
+		props: { id: entry.id },
+	}));
+}
+
+const { id } = Astro.props as { id: string };
+
+const entries = await getEntries();
+const entry = entries.find((candidate) => candidate.id === id);
+if (!entry) {
+	throw new Error(`${id} is not an entry of this site`);
+}
+
+const raw = await getEntry('entries', id);
+const { Content } = await render(raw);
+
+const ui = UI[entry.lang];
+const other = counterpart(entry, entries);
+const related = entry.related
+	.map((slug) => entries.find((candidate) => candidate.lang === entry.lang && candidate.slug === slug))
+	.filter((candidate) => candidate !== undefined);
+---
+
+<Base
+	title={entry.title}
+	description={entry.summary}
+	lang={entry.lang}
+	path={entryPath(entry.lang, entry.slug)}
+	alternates={other ? [{ lang: other.lang, path: entryPath(other.lang, other.slug) }] : []}
+	feeds={[{ lang: entry.lang, path: `/${entry.lang}/rss.xml` }]}
+>
+	<h1>{entry.title}</h1>
+	<p class="lede">{entry.summary}</p>
+
+	<article>
+		<Content />
+	</article>
+
+	{
+		entry.tried && (
+			<section class="panel">
+				<h2>{ui.tried}</h2>
+				<p>
+					<strong>{ui.triedDate}:</strong> {formatDate(entry.tried.date)}
+				</p>
+				<p>
+					<strong>{ui.triedWith}:</strong> {entry.tried.with}
+				</p>
+				<p>
+					<strong>{ui.triedCost}:</strong> {entry.tried.cost}
+				</p>
+			</section>
+		)
+	}
+
+	<p class="meta">{ui.checked}: {formatDate(entry.checked)}</p>
+
+	<hr />
+
+	<section>
+		<h2>{ui.sources}</h2>
+		<ul>
+			{
+				entry.sources.map((source) => (
+					<li>
+						<a href={source.url} rel={source.paid ? 'sponsored' : undefined}>
+							{source.title}
+						</a>
+						<span class="meta"> — {source.author}</span>
+						<div class="meta">
+							<a href={source.archive}>{ui.archive}</a>
+						</div>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	{
+		related.length > 0 && (
+			<section>
+				<h2>{ui.related}</h2>
+				<ul>
+					{related.map((candidate) => (
+						<li>
+							<a href={entryPath(candidate.lang, candidate.slug)}>{candidate.title}</a>
+						</li>
+					))}
+				</ul>
+			</section>
+		)
+	}
+
+	{
+		other && (
+			<p>
+				<a href={entryPath(other.lang, other.slug)} lang={other.lang}>
+					{ui.otherLanguage}
+				</a>
+			</p>
+		)
+	}
+
+	<p class="meta">
+		<a href={languageHomePath(entry.lang)}>{ui.home}</a>
+	</p>
+</Base>

@@ -21,6 +21,7 @@ Write for someone who has used a chatbot and nothing else. Explain a term where 
 title: 上下文窗口：它为何聊着聊着就忘了
 summary: one sentence, shown in lists and search results
 group: basics        # basics | start | daily | safety | many
+order: 3             # the number of the entry in docs/outline.md; entries without one are listed last
 sources:             # at least one
   - title: page title
     author: person or organisation
