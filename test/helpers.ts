@@ -110,3 +110,15 @@ export function breakEntry(
 	writeFileSync(file, `---\n${front}\n---\n\n${body}`);
 	return file;
 }
+
+/** Change the raw text of one entry in a content directory. */
+export function rewriteEntry(
+	contentDir: string,
+	lang: string,
+	slug: string,
+	rewrite: (text: string) => string,
+): string {
+	const file = path.join(contentDir, lang, `${slug}.md`);
+	writeFileSync(file, rewrite(readFileSync(file, 'utf8')));
+	return file;
+}

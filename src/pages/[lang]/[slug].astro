@@ -26,6 +26,9 @@ const { Content } = await render(raw);
 
 const ui = UI[entry.lang];
 const other = counterpart(entry, entries);
+// Every language this entry exists in, itself included: a search engine
+// expects the whole set on each page.
+const versions = entries.filter((candidate) => candidate.slug === entry.slug);
 const related = entry.related
 	.map((slug) => entries.find((candidate) => candidate.lang === entry.lang && candidate.slug === slug))
 	.filter((candidate) => candidate !== undefined);
@@ -36,7 +39,10 @@ const related = entry.related
 	description={entry.summary}
 	lang={entry.lang}
 	path={entryPath(entry.lang, entry.slug)}
-	alternates={other ? [{ lang: other.lang, path: entryPath(other.lang, other.slug) }] : []}
+	alternates={versions.map((version) => ({
+		lang: version.lang,
+		path: entryPath(version.lang, version.slug),
+	}))}
 	feeds={[{ lang: entry.lang, path: `/${entry.lang}/rss.xml` }]}
 >
 	<h1>{entry.title}</h1>

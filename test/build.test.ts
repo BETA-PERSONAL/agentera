@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { FIXTURE_CONTENT, breakEntry, buildSite, copyFixtures } from './helpers';
+import { FIXTURE_CONTENT, breakEntry, buildSite, copyFixtures, rewriteEntry } from './helpers';
 
 let outDir = '';
 
@@ -66,8 +66,16 @@ describe('an entry page', () => {
 	it('has the language, the canonical link and the counterpart in its head', () => {
 		expect(html()).toContain('<html lang="zh"');
 		expect(html()).toContain('<link rel="canonical" href="https://agentera.link/zh/what-is-an-agent/">');
+		expect(html()).toContain('hreflang="zh"');
 		expect(html()).toContain('hreflang="en"');
 		expect(html()).toContain('href="https://agentera.link/en/what-is-an-agent/"');
+	});
+
+	it('styles the content the layout passes through', () => {
+		// The rules of the layout have to reach the entry, not only the
+		// elements of the layout itself.
+		expect(html()).toMatch(/\.panel\{/);
+		expect(html()).not.toMatch(/\.panel\[data-astro-cid/);
 	});
 
 	it('links the other language only when that entry exists', () => {
@@ -155,5 +163,16 @@ describe('the build', () => {
 		expect(build.ok).toBe(false);
 		expect(build.output).toContain('what-is-an-agent.md');
 		expect(build.output).toContain('frontmatter.related');
+	});
+
+	it('fails and names the file and the field when the checked date is blank', () => {
+		const contentDir = copyFixtures();
+		rewriteEntry(contentDir, 'zh', 'what-is-an-agent', (text) =>
+			text.replace(/^checked:.*$/m, 'checked:'),
+		);
+		const build = buildSite(contentDir);
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('what-is-an-agent.md');
+		expect(build.output).toContain('frontmatter.checked');
 	});
 });

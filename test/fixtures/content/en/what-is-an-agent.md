@@ -19,5 +19,4 @@ related: [first-terminal-agent]
 A chatbot answers you. An agent does the work: it takes a step, looks at the result, and
 picks the next step itself.
 
-This fixture body carries one sentence of its own: This fixture sentence must never appear
-in a feed.
+This fixture body carries one sentence of its own: This fixture sentence must never appear in a feed.

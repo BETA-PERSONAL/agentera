@@ -2,6 +2,7 @@
 title: 什么是 agent：和聊天机器人差在哪
 summary: 聊天机器人的做法是你问一句，它答一句；agent 会自己动手，看了结果再决定下一步，直到把事办完。
 group: basics
+order: 1
 sources:
   - title: Building effective agents
     author: Erik S.、Barry Zhang（Anthropic）

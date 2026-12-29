@@ -2,6 +2,7 @@
 title: "It says it's done. How do you check?"
 summary: Don't take "done" on trust. Ask for evidence, then look at the real thing from the outside.
 group: safety
+order: 24
 sources:
   - title: Best practices for Claude Code
     author: Anthropic

@@ -5,6 +5,21 @@ import { z } from 'astro/zod';
 import { CONTENT_DIR } from './config/content';
 
 /**
+ * A date as YAML reads it: `2026-12-30` is a date. A blank line is nothing
+ * at all, not the first day of 1970.
+ */
+const date = z.preprocess(
+	(value) => (value === null ? undefined : value),
+	z.date(),
+);
+
+/** The same, but a date that is not there is allowed: the validator reports it. */
+const optionalDate = z.preprocess(
+	(value) => (value === null ? undefined : value),
+	z.date().optional(),
+);
+
+/**
  * The editorial rules of `docs/editorial.md`, as a schema.
  *
  * `sources`, `checked`, `group` and `related` are typed but optional here, so
@@ -37,12 +52,12 @@ const entries = defineCollection({
 			.optional(),
 		tried: z
 			.object({
-				date: z.coerce.date(),
+				date,
 				with: z.string(),
 				cost: z.string(),
 			})
 			.optional(),
-		checked: z.coerce.date().optional(),
+		checked: optionalDate,
 		related: z.array(z.string()).optional(),
 		order: z.number().int().optional(),
 	}),

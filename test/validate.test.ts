@@ -60,7 +60,7 @@ describe('the editorial rules the site refuses to build without', () => {
 		expect(errors[0].message).toContain('whatever');
 	});
 
-	it('refuses an entry that relates to an entry of another language', () => {
+	it('refuses an entry that relates to an entry that does not exist', () => {
 		const entries = records();
 		entries[0].data.related = ['check-done'];
 
@@ -70,5 +70,19 @@ describe('the editorial rules the site refuses to build without', () => {
 		expect(errors[0].file).toContain('what-is-an-agent.md');
 		expect(errors[0].field).toBe('frontmatter.related');
 		expect(errors[0].message).toContain('check-done');
+	});
+
+	it('refuses an entry that relates to an entry of another language', () => {
+		const entries = records();
+		const english = entries.find((entry) => entry.id === 'en/what-is-an-agent');
+		// `context-window` exists, but only in Chinese.
+		english!.data.related = ['context-window'];
+
+		const errors = validateEntries(entries);
+
+		expect(errors).toHaveLength(1);
+		expect(errors[0].file).toContain('en/what-is-an-agent.md');
+		expect(errors[0].field).toBe('frontmatter.related');
+		expect(errors[0].message).toContain('context-window');
 	});
 });

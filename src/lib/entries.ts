@@ -110,7 +110,8 @@ export function sortEntries(entries: Entry[]): Entry[] {
 		if (byGroup !== 0) return byGroup;
 		// `order` is the number of the entry in `docs/outline.md`. Entries
 		// without one come last, in file name order.
-		const byOrder = (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY);
+		const byOrder =
+			(a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER);
 		if (byOrder !== 0) return byOrder;
 		return a.slug.localeCompare(b.slug);
 	});

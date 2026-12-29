@@ -24,7 +24,10 @@ const title = lang === 'zh' ? `${SITE_NAME} 中文` : `${SITE_NAME} English`;
 	title={title}
 	lang={lang}
 	path={languageHomePath(lang)}
-	alternates={[{ lang: other, path: languageHomePath(other) }]}
+	alternates={[
+		{ lang, path: languageHomePath(lang) },
+		{ lang: other, path: languageHomePath(other) },
+	]}
 	feeds={[{ lang, path: `/${lang}/rss.xml` }]}
 >
 	<h1>{title}</h1>
