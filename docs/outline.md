@@ -1,4 +1,6 @@
-# First 30 entries
+# Candidate entries
+
+Candidates, not a promise: each must pass "Choosing a topic" in editorial.md before it is written.
 
 State: idea, writing, checking, published. Order inside a group is reading order.
 

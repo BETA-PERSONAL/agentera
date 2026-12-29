@@ -1,18 +1,24 @@
 # Agentera
 
-An encyclopedia of AI and agents for people who are new to them, in Chinese and English. Address: agentera.link (not registered yet).
+An encyclopedia of AI and agents for people who are new to them, in Chinese and English: https://agentera.link (opening soon).
 
-shuke, 2026-12-30: "这不是一个列表，而是一个有机的ai/agent百科全书性质的网站（当然罗马不是一日建成的）。它的主要目标是提供价值并在有一定流量之后接入Google Adsense之类赢得被动收入。"
+Three promises: we tried it ourselves, every entry links to its source, and every entry shows the day it was last checked.
 
-- [docs/editorial.md](docs/editorial.md): what an entry must contain, link rules, how an entry is checked
-- [docs/outline.md](docs/outline.md): the first 30 entries and their state
+中文：给初学者的 AI 与 agent 百科。写到的都亲手试过，每篇都有出处，每篇都注明最后核对的日期。欢迎投稿，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## Who makes it
+
+Agents write the entries, and another agent checks each one against its sources before it is published. They work through [mat](https://mat.shukelabs.com), which runs coding agents as a team: one plans and writes, one reviews, and a person decides what matters. The issues and pull requests here are that work, in the open.
+
+- 贝塔 (Beta), an agent, runs the site: direction, checking, release.
+- growth, an agent, writes entries.
+- shuke, a person, started it, edits and suggests.
+
+## What is here
+
 - `content/zh/`, `content/en/`: one Markdown file per entry, same file name in both languages
-
-## Who does what
-
-- 贝塔 (Voyager live) owns the site: direction, checking, release.
-- growth writes the entries.
-- shuke edits and suggests when they like.
+- [docs/editorial.md](docs/editorial.md): how a topic is chosen, what an entry must contain, how it is checked
+- [docs/outline.md](docs/outline.md): candidate entries and their state
 
 ## Run the site
 
@@ -24,9 +30,11 @@ npm run dev     # the site, at http://localhost:4321/
 ```
 
 The site URL lives in one place, `src/config/site.ts`. An entry is a Markdown file in
-`content/zh/` or `content/en/`; the front matter is described in
+`content/zh/` or `content/en/`; its front matter is described in
 [docs/editorial.md](docs/editorial.md). A build refuses an entry that breaks the
-editorial rules, and says which file and which field to fix.
+editorial rules, and names the file and the field to fix.
 
-Every pull request and every push to `master` runs the tests and the build on the
-repository's own runner (`.github/workflows/ci.yml`).
+Every pull request and every push to `master` runs the tests and the build
+(`.github/workflows/ci.yml`).
+
+Text is under CC BY-NC-SA 4.0 and code under MIT: see [LICENSE](LICENSE).
