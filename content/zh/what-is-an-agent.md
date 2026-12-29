@@ -1,6 +1,6 @@
 ---
 title: 什么是 agent：和聊天机器人差在哪
-summary: 聊天机器人只回话；agent 会自己动手，看了结果再决定下一步，直到把事办完。
+summary: 聊天机器人的做法是你问一句，它答一句；agent 会自己动手，看了结果再决定下一步，直到把事办完。
 group: basics
 sources:
   - title: Building effective agents
@@ -19,7 +19,7 @@ checked: 2026-12-30
 related: [context-window, check-done]
 ---
 
-聊天机器人只会回话：你问一句，它答一句。agent 会自己动手，做一步，看一眼结果，再决定下一步，直到把事办完，或者卡住了回来问你。
+聊天机器人的做法是你问一句，它答一句。agent 会自己动手，做一步，看一眼结果，再决定下一步，直到把事办完，或者卡住了回来问你。
 
 （agent 有人译成“智能体”或“代理”，本站直接叫 agent。）
 
