@@ -9,7 +9,7 @@ One question a newcomer really asks, answered in this order:
 3. Steps the reader can follow.
 4. What happened when we tried it: date, tool and version, cost, a screenshot or output.
 5. Who it does not suit.
-6. Related entries.
+6. Related entries: only in `related` in the front matter; the site renders the list. To link to an entry inside the text, write `/zh/<file-name>/` or `/en/<file-name>/`.
 
 Nothing goes out untried. If we have not done it ourselves, we do not publish it. An explanation with nothing to try (what an agent is) shows one real example of ours instead.
 
