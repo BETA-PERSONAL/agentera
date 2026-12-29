@@ -32,6 +32,13 @@ const versions = entries.filter((candidate) => candidate.slug === entry.slug);
 const related = entry.related
 	.map((slug) => entries.find((candidate) => candidate.lang === entry.lang && candidate.slug === slug))
 	.filter((candidate) => candidate !== undefined);
+
+// The language switch goes to the same entry in the other language when it
+// exists, and to the home of the other language when it does not.
+const otherLang = entry.lang === 'zh' ? 'en' : 'zh';
+const switchTo = other
+	? { lang: other.lang, path: entryPath(other.lang, other.slug) }
+	: { lang: otherLang, path: languageHomePath(otherLang) };
 ---
 
 <Base
@@ -44,9 +51,21 @@ const related = entry.related
 		path: entryPath(version.lang, version.slug),
 	}))}
 	feeds={[{ lang: entry.lang, path: `/${entry.lang}/rss.xml` }]}
+	switchTo={switchTo}
 >
 	<h1>{entry.title}</h1>
-	<p class="lede">{entry.summary}</p>
+	<p class="summary">{entry.summary}</p>
+	<p class="facts">
+		<span>{ui.checked}: {formatDate(entry.checked)}</span>
+		<span><a href="#sources">{ui.sourceCount(entry.sources.length)}</a></span>
+		{
+			entry.tried && (
+				<span>
+					{ui.triedOn}: {formatDate(entry.tried.date)} · {entry.tried.with}
+				</span>
+			)
+		}
+	</p>
 
 	<article>
 		<Content />
@@ -69,11 +88,9 @@ const related = entry.related
 		)
 	}
 
-	<p class="meta">{ui.checked}: {formatDate(entry.checked)}</p>
-
 	<hr />
 
-	<section>
+	<section id="sources">
 		<h2>{ui.sources}</h2>
 		<ul>
 			{
@@ -106,18 +123,4 @@ const related = entry.related
 			</section>
 		)
 	}
-
-	{
-		other && (
-			<p>
-				<a href={entryPath(other.lang, other.slug)} lang={other.lang}>
-					{ui.otherLanguage}
-				</a>
-			</p>
-		)
-	}
-
-	<p class="meta">
-		<a href={languageHomePath(entry.lang)}>{ui.home}</a>
-	</p>
 </Base>

@@ -119,6 +119,16 @@ export function validateEntries(entries: EntryRecord[]): ValidationError[] {
 				});
 			}
 		}
+
+		// The About page of each language lives at `/<lang>/about/`; an entry
+		// of that name would fight it for the same address.
+		if (slugOf(entry.id) === 'about') {
+			errors.push({
+				file: entry.file,
+				field: 'file name',
+				message: 'an entry cannot be named "about"; the About page has that name',
+			});
+		}
 	}
 
 	return errors;

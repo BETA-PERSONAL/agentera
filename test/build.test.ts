@@ -3,7 +3,17 @@ import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { FIXTURE_CONTENT, breakEntry, buildSite, copyFixtures, rewriteEntry } from './helpers';
+import {
+	FIXTURE_CONTENT,
+	breakEntry,
+	buildSite,
+	contrastRatio,
+	copyFixtures,
+	listPages,
+	readStyles,
+	readThemeVariables,
+	rewriteEntry,
+} from './helpers';
 
 let outDir = '';
 
@@ -73,15 +83,182 @@ describe('an entry page', () => {
 
 	it('styles the content the layout passes through', () => {
 		// The rules of the layout have to reach the entry, not only the
-		// elements of the layout itself.
-		expect(html()).toMatch(/\.panel\{/);
-		expect(html()).not.toMatch(/\.panel\[data-astro-cid/);
+		// elements of the layout itself. The stylesheet may sit inside the
+		// page or in a file of its own, so the test reads both.
+		const css = readStyles(outDir, 'zh', 'what-is-an-agent', 'index.html');
+		expect(css).toMatch(/\.panel\{/);
+		expect(css).not.toMatch(/\.panel\[data-astro-cid/);
 	});
 
 	it('links the other language only when that entry exists', () => {
 		const withoutCounterpart = page('zh', 'context-window', 'index.html');
-		expect(withoutCounterpart).not.toContain('hreflang="en"');
+		// The `hreflang` of the head says which languages the entry exists
+		// in; the switch in the header may still point at the other home.
+		const head = withoutCounterpart.slice(0, withoutCounterpart.indexOf('</head>'));
+		expect(head).not.toContain('hreflang="en"');
 		expect(withoutCounterpart).not.toContain('/en/context-window/');
+	});
+});
+
+describe('the header and the footer', () => {
+	it('puts the site name and the language switch on every page', () => {
+		for (const file of listPages(outDir)) {
+			const html = page(file);
+			expect(html, file).toContain('<header class="site-header">');
+			expect(html, file).toContain('class="site-name"');
+			expect(html, file).toContain('class="site-switch"');
+			expect(html, file).toContain('<footer class="site-footer">');
+		}
+	});
+
+	it('sends the site name to the home of the language of the page', () => {
+		expect(page('zh', 'index.html')).toContain('<a class="site-name" href="/zh/">');
+		expect(page('en', 'index.html')).toContain('<a class="site-name" href="/en/">');
+		expect(page('index.html')).toContain('<a class="site-name" href="/zh/">');
+	});
+
+	it('sends the language switch to the same entry in the other language', () => {
+		expect(page('zh', 'what-is-an-agent', 'index.html')).toContain(
+			'<a href="/en/what-is-an-agent/" hreflang="en" lang="en">',
+		);
+		expect(page('en', 'what-is-an-agent', 'index.html')).toContain(
+			'<a href="/zh/what-is-an-agent/" hreflang="zh" lang="zh">',
+		);
+	});
+
+	it('sends the language switch to the other home when the entry has no counterpart', () => {
+		expect(page('zh', 'context-window', 'index.html')).toContain(
+			'<a href="/en/" hreflang="en" lang="en">',
+		);
+	});
+
+	it('links the footer to About, the feed, the repository, a mistake and the license', () => {
+		const html = page('zh', 'index.html');
+		expect(html).toContain('href="/zh/about/"');
+		expect(html).toContain('href="/zh/rss.xml"');
+		expect(html).toContain('href="https://github.com/BETA-PERSONAL/agentera"');
+		expect(html).toContain('href="https://github.com/BETA-PERSONAL/agentera/issues/new?title=');
+		expect(html).toContain('href="https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode"');
+	});
+
+	it('puts the address of the entry in the title of the new issue', () => {
+		const title = encodeURIComponent(
+			'Report a mistake: https://agentera.link/en/said-done/',
+		);
+		const html = page('en', 'said-done', 'index.html');
+		expect(html).toContain(`issues/new?title=${title}`);
+	});
+});
+
+describe('the trust facts under the title', () => {
+	it('puts the summary and the facts before the body', () => {
+		const html = page('en', 'said-done', 'index.html');
+		expect(html.indexOf('class="summary"')).toBeLessThan(html.indexOf('<article>'));
+		expect(html.indexOf('class="facts"')).toBeLessThan(html.indexOf('<article>'));
+	});
+
+	it('shows the checked date, the number of sources and what we tried', () => {
+		const html = page('en', 'said-done', 'index.html');
+		expect(html).toContain('Last checked: 2026-12-30');
+		expect(html).toContain('<a href="#sources">1 source</a>');
+		expect(html).toContain('Tried: 2026-12-29');
+		expect(html).toContain('Claude Code 2.1.353');
+		expect(html).toContain('id="sources"');
+	});
+
+	it('counts the sources of the entry', () => {
+		expect(page('zh', 'what-is-an-agent', 'index.html')).toContain(
+			'<a href="#sources">2 个出处</a>',
+		);
+	});
+});
+
+describe('the about pages', () => {
+	it('renders both languages from the Markdown files of the repository', () => {
+		const zh = page('zh', 'about', 'index.html');
+		expect(zh).toContain('三个承诺');
+		expect(zh).toContain('谁在写');
+		expect(zh).toContain('一篇条目怎么核对');
+		expect(zh).toContain('怎么投稿');
+
+		const en = page('en', 'about', 'index.html');
+		expect(en).toContain('Three promises');
+		expect(en).toContain('Who makes it');
+		expect(en).toContain('How an entry is checked');
+		expect(en).toContain('How to contribute');
+	});
+
+	it('sends the language switch to the About page of the other language', () => {
+		expect(page('zh', 'about', 'index.html')).toContain('<a href="/en/about/" hreflang="en"');
+	});
+});
+
+describe('the stylesheet', () => {
+	const css = () => readStyles(outDir, 'zh', 'index.html');
+
+	it('keeps every text colour at 4.5:1 against the surface it sits on', () => {
+		const { light, dark } = readThemeVariables(css());
+		const themes: [string, Record<string, string>][] = [
+			['light', light],
+			['dark', dark],
+		];
+		for (const [name, theme] of themes) {
+			for (const colour of ['fg', 'muted', 'link']) {
+				for (const surface of ['bg', 'panel']) {
+					const ratio = contrastRatio(theme[`--${colour}`], theme[`--${surface}`]);
+					expect(ratio, `${colour} on ${surface}, ${name}`).toBeGreaterThanOrEqual(4.5);
+				}
+			}
+		}
+	});
+
+	it('sets the body text at 17 pixels or more', () => {
+		const { light } = readThemeVariables(css());
+		expect(parseFloat(light['--size-body']) * 16).toBeGreaterThanOrEqual(17);
+	});
+
+	it('puts the Latin families before the system font, for the English pages', () => {
+		const { light } = readThemeVariables(css());
+		const stack = light['--font-latin'];
+		for (const family of [
+			'Noto Sans',
+			'Liberation Sans',
+			'DejaVu Sans',
+			'Segoe UI',
+			'Helvetica Neue',
+			'Arial',
+			'Roboto',
+		]) {
+			expect(stack, family).toContain(family);
+		}
+		// `system-ui` and `sans-serif` both resolve to Noto Sans CJK on a
+		// Linux box, so they have to come after the named Latin families.
+		expect(stack.indexOf('Arial')).toBeLessThan(stack.indexOf('system-ui'));
+		expect(stack.indexOf('Roboto')).toBeLessThan(stack.indexOf('system-ui'));
+		expect(stack.indexOf('system-ui')).toBeLessThan(stack.indexOf('sans-serif'));
+	});
+
+	it('keeps a line within about 38 Chinese characters and 70 Latin letters', () => {
+		const { light, dark } = readThemeVariables(css());
+		expect(light['--measure']).toBe('34em');
+		expect(light['--measure-en']).toBe('29em');
+		// The dark theme changes the colours, not the measure.
+		expect(dark['--bg']).not.toBe(light['--bg']);
+	});
+
+	it('gives the language by the attribute, so the code keeps its own font', () => {
+		const style = css();
+		// `:lang()` matches every element and is stronger than `code`, so the
+		// code of a page would lose its own font. The rule has to name only
+		// the elements that declare a language; the rest inherits from them.
+		expect(style).not.toContain(':lang(');
+		expect(style).toMatch(/\[lang=['"]?zh['"]?\]/);
+		expect(style).toMatch(/\[lang=['"]?en['"]?\]/);
+		// The body must not name a font of its own, or the English page would
+		// get the Chinese one.
+		expect(style).not.toMatch(/body\{[^}]*font-family/);
+		// The code and the pre keep the monospace font.
+		expect(style).toMatch(/code,\s*pre\{[^}]*font-family:\s*var\(--font-mono\)/);
 	});
 });
 
@@ -107,6 +284,42 @@ describe('the site', () => {
 	it('has a sitemap', () => {
 		const sitemap = page('sitemap-0.xml');
 		expect(sitemap).toContain('https://agentera.link/zh/what-is-an-agent/');
+	});
+
+	it('runs no JavaScript and loads nothing from another server', () => {
+		for (const file of listPages(outDir)) {
+			const html = page(file);
+			expect(html, file).not.toContain('<script');
+			expect(html, file).not.toMatch(/<link[^>]*rel="stylesheet"[^>]*href="https?:/);
+			expect(html, file).not.toMatch(/<img[^>]*src="https?:/);
+			expect(html, file).not.toMatch(/<link[^>]*rel="preconnect"/);
+		}
+	});
+
+	it('uses no font from another server and no analytics', () => {
+		const css = readStyles(outDir, 'zh', 'index.html');
+		expect(css).not.toContain('@import');
+		expect(css).not.toContain('fonts.googleapis');
+		for (const file of listPages(outDir)) {
+			const html = page(file);
+			expect(html, file).not.toContain('googletagmanager');
+			expect(html, file).not.toContain('google-analytics');
+		}
+	});
+});
+
+describe('the typographic quotes of the plain text', () => {
+	it('gives the title and the summary the same quotes as the body', () => {
+		const html = page('en', 'said-done', 'index.html');
+		expect(html).toContain('<h1>It says it’s done</h1>');
+		expect(html).toContain('<p class="summary">Don’t take “done” on trust.</p>');
+		expect(html).toContain('<title>It says it’s done · Agentera</title>');
+	});
+
+	it('gives the feed the same quotes', () => {
+		const feed = page('en', 'rss.xml');
+		expect(feed).toContain('<title>It says it’s done</title>');
+		expect(feed).toContain('<description>Don’t take “done” on trust.</description>');
 	});
 });
 

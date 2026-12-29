@@ -1,0 +1,38 @@
+---
+import { getEntry, render } from 'astro:content';
+
+import Base from '../../layouts/Base.astro';
+import { LANGS } from '../../lib/entries';
+
+export function getStaticPaths() {
+	return LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as 'zh' | 'en';
+const other = lang === 'zh' ? 'en' : 'zh';
+
+const raw = await getEntry('about', lang);
+if (!raw) {
+	throw new Error(`the About page of ${lang} is missing`);
+}
+const { Content } = await render(raw);
+---
+
+<Base
+	title={raw.data.title}
+	description={raw.data.description}
+	lang={lang}
+	path={`/${lang}/about/`}
+	alternates={[
+		{ lang, path: `/${lang}/about/` },
+		{ lang: other, path: `/${other}/about/` },
+	]}
+	feeds={[{ lang, path: `/${lang}/rss.xml` }]}
+	switchTo={{ lang: other, path: `/${other}/about/` }}
+>
+	<h1>{raw.data.title}</h1>
+
+	<article>
+		<Content />
+	</article>
+</Base>

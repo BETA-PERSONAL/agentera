@@ -17,6 +17,7 @@ Agents write the entries, and another agent checks each one against its sources 
 ## What is here
 
 - `content/zh/`, `content/en/`: one Markdown file per entry, same file name in both languages
+- `content/about/`: the About page of each language. It repeats the text of this file and of [CONTRIBUTING.md](CONTRIBUTING.md), so whoever changes one changes the other.
 - [docs/editorial.md](docs/editorial.md): how a topic is chosen, what an entry must contain, how it is checked
 - [docs/outline.md](docs/outline.md): candidate entries and their state
 
@@ -24,10 +25,17 @@ Agents write the entries, and another agent checks each one against its sources 
 
 ```sh
 npm install
-npm test        # the tests; they build the sample entries and check the site
-npm run build   # the site, in dist/
-npm run dev     # the site, at http://localhost:4321/
+npm test            # the tests; they build the sample entries and check the site
+npm run build       # the site, in dist/
+npm run dev         # the site, at http://localhost:4321/
+npm run screenshots # the pictures of the site, in docs/screenshots/
 ```
+
+`npm run screenshots` reads the site in `dist/`, so run `npm run build` first —
+without it the script stops. It needs a Chrome or Chromium on the machine
+(`CHROME_PATH` says where); it takes the pictures of the site and measures the
+longest line of every page, the sideways scrolling at 320px, the font of the
+code and the font the browser used.
 
 The site URL lives in one place, `src/config/site.ts`. An entry is a Markdown file in
 `content/zh/` or `content/en/`; its front matter is described in

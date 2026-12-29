@@ -13,6 +13,7 @@ import {
 	type Source,
 	type Tried,
 } from './validate';
+import { typographic } from './typography';
 
 export const LANGS = ['zh', 'en'] as const;
 
@@ -86,15 +87,25 @@ export async function getEntries(): Promise<Entry[]> {
 		const data = entry.data as EntryData;
 		const file = fileFor(entry.id);
 		const group = must(data.group, file, 'frontmatter.group') as Group;
+		const sources: Source[] = data.sources ?? [];
 		return {
 			id: entry.id,
 			lang: langOf(entry.id) as Lang,
 			slug: slugOf(entry.id),
 			file,
-			title: must(data.title, file, 'frontmatter.title'),
-			summary: must(data.summary, file, 'frontmatter.summary'),
+			// The body is rendered by the Markdown engine, which gives it
+			// typographic punctuation. These three never go through the
+			// Markdown renderer, so they get the same treatment here — once,
+			// for every reader of an entry: the title on the page, the title
+			// in the browser tab, the summary in the search result, the
+			// title of a source, the title in the feed.
+			title: typographic(must(data.title, file, 'frontmatter.title')),
+			summary: typographic(must(data.summary, file, 'frontmatter.summary')),
 			group,
-			sources: data.sources ?? [],
+			sources: sources.map((source) => ({
+				...source,
+				title: typographic(source.title),
+			})),
 			tried: data.tried,
 			checked: must(data.checked, file, 'frontmatter.checked'),
 			related: data.related ?? [],

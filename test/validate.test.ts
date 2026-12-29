@@ -85,4 +85,33 @@ describe('the editorial rules the site refuses to build without', () => {
 		expect(errors[0].field).toBe('frontmatter.related');
 		expect(errors[0].message).toContain('context-window');
 	});
+
+	it('refuses an entry named "about", because the About page has that name', () => {
+		const entries = records();
+		entries.push({
+			id: 'zh/about',
+			file: path.join(FIXTURE_CONTENT, 'zh', 'about.md'),
+			data: {
+				title: '关于本站',
+				summary: '关于本站',
+				group: 'basics',
+				sources: [
+					{
+						title: 'A source',
+						author: 'A person',
+						url: 'https://example.com',
+						archive: 'https://web.archive.org/web/1/https://example.com',
+					},
+				],
+				checked: new Date(),
+			},
+		});
+
+		const errors = validateEntries(entries);
+
+		expect(errors).toHaveLength(1);
+		expect(errors[0].file).toContain('about.md');
+		expect(errors[0].field).toBe('file name');
+		expect(errors[0].message).toContain('about');
+	});
 });

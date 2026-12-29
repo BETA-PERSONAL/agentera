@@ -122,3 +122,87 @@ export function rewriteEntry(
 	writeFileSync(file, rewrite(readFileSync(file, 'utf8')));
 	return file;
 }
+
+/**
+ * The stylesheet of a built page.
+ *
+ * Astro keeps a small stylesheet inside the page and writes a big one to a
+ * file of its own; the tests read whichever the build produced.
+ */
+export function readStyles(outDir: string, ...parts: string[]): string {
+	const html = readFileSync(path.join(outDir, ...parts), 'utf8');
+	const linked = /<link rel="stylesheet" href="([^"]+)"/.exec(html);
+	if (linked) {
+		return readFileSync(path.join(outDir, linked[1].replace(/^\//, '')), 'utf8');
+	}
+	const inline = /<style>([\s\S]*?)<\/style>/.exec(html);
+	return inline ? inline[1] : '';
+}
+
+/**
+ * The custom properties of the stylesheet: the light theme and the dark one.
+ *
+ * The stylesheet declares `:root` once for the light theme and once inside
+ * the `prefers-color-scheme: dark` query, so the first block is the light
+ * theme and the second the dark one.
+ */
+export function readThemeVariables(css: string): {
+	light: Record<string, string>;
+	dark: Record<string, string>;
+} {
+	const blocks = [...css.matchAll(/:root\{([^}]*)\}/g)].map((match) => match[1]);
+	if (blocks.length < 2) {
+		throw new Error('the stylesheet has no dark theme');
+	}
+	const variables = (block: string) => {
+		const found: Record<string, string> = {};
+		for (const declaration of block.split(';')) {
+			const colon = declaration.indexOf(':');
+			if (colon === -1) continue;
+			found[declaration.slice(0, colon).trim()] = declaration.slice(colon + 1).trim();
+		}
+		return found;
+	};
+	return { light: variables(blocks[0]), dark: variables(blocks[1]) };
+}
+
+/** Every page of a built site: the path of each `index.html`, from the root. */
+export function listPages(outDir: string): string[] {
+	const pages: string[] = [];
+	const walk = (dir: string, prefix: string) => {
+		for (const item of readdirSync(dir, { withFileTypes: true })) {
+			if (item.isDirectory()) {
+				walk(path.join(dir, item.name), `${prefix}/${item.name}`);
+			} else if (item.name === 'index.html') {
+				pages.push(`${prefix}/index.html`);
+			}
+		}
+	};
+	walk(outDir, '');
+	return pages.sort();
+}
+
+/** The contrast of two colours, as the WCAG counts it. */
+export function contrastRatio(foreground: string, background: string): number {
+	const channels = (colour: string) => {
+		let hex = colour.replace('#', '').trim();
+		if (hex.length === 3) {
+			hex = hex
+				.split('')
+				.map((character) => character + character)
+				.join('');
+		}
+		return [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+	};
+	const luminance = (colour: string) => {
+		const [red, green, blue] = channels(colour).map((channel) =>
+			channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4),
+		);
+		return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+	};
+	const first = luminance(foreground);
+	const second = luminance(background);
+	const lighter = Math.max(first, second);
+	const darker = Math.min(first, second);
+	return (lighter + 0.05) / (darker + 0.05);
+}
