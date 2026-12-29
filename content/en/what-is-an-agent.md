@@ -2,6 +2,7 @@
 title: "What is an agent, and how is it different from a chatbot?"
 summary: A chatbot answers what you ask; an agent acts, looks at what happened, and decides its next step until the job is done.
 group: basics
+order: 1
 sources:
   - title: Building effective agents
     author: Erik S. and Barry Zhang (Anthropic)

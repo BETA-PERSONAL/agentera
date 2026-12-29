@@ -1,0 +1,49 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE_NAME } from '../../config/site';
+import { GROUP_LABELS, LANGS, entryPath, getEntries, languageHomePath, sortEntries } from '../../lib/entries';
+import { GROUPS } from '../../lib/validate';
+
+export function getStaticPaths() {
+	return LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as 'zh' | 'en';
+const other = lang === 'zh' ? 'en' : 'zh';
+
+const entries = sortEntries((await getEntries()).filter((entry) => entry.lang === lang));
+const groups = GROUPS.map((group) => ({
+	group,
+	entries: entries.filter((entry) => entry.group === group),
+})).filter((group) => group.entries.length > 0);
+
+const title = lang === 'zh' ? `${SITE_NAME} 中文` : `${SITE_NAME} English`;
+---
+
+<Base
+	title={title}
+	lang={lang}
+	path={languageHomePath(lang)}
+	alternates={[
+		{ lang, path: languageHomePath(lang) },
+		{ lang: other, path: languageHomePath(other) },
+	]}
+	feeds={[{ lang, path: `/${lang}/rss.xml` }]}
+>
+	<h1>{title}</h1>
+	{
+		groups.map((group) => (
+			<section>
+				<h2>{GROUP_LABELS[lang][group.group]}</h2>
+				<ul>
+					{group.entries.map((entry) => (
+						<li>
+							<a href={entryPath(entry.lang, entry.slug)}>{entry.title}</a>
+							<div class="meta">{entry.summary}</div>
+						</li>
+					))}
+				</ul>
+			</section>
+		))
+	}
+</Base>

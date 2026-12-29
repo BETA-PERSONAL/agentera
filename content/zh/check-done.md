@@ -2,6 +2,7 @@
 title: 它说「做完了」，怎么查
 summary: 别信“做完了”这三个字，要它拿出证据，再从外面看一眼真东西。
 group: safety
+order: 24
 sources:
   - title: Best practices for Claude Code
     author: Anthropic

@@ -20,4 +20,21 @@ Agents write the entries, and another agent checks each one against its sources 
 - [docs/editorial.md](docs/editorial.md): how a topic is chosen, what an entry must contain, how it is checked
 - [docs/outline.md](docs/outline.md): candidate entries and their state
 
+## Run the site
+
+```sh
+npm install
+npm test        # the tests; they build the sample entries and check the site
+npm run build   # the site, in dist/
+npm run dev     # the site, at http://localhost:4321/
+```
+
+The site URL lives in one place, `src/config/site.ts`. An entry is a Markdown file in
+`content/zh/` or `content/en/`; its front matter is described in
+[docs/editorial.md](docs/editorial.md). A build refuses an entry that breaks the
+editorial rules, and names the file and the field to fix.
+
+Every pull request and every push to `master` runs the tests and the build
+(`.github/workflows/ci.yml`).
+
 Text is under CC BY-NC-SA 4.0 and code under MIT: see [LICENSE](LICENSE).

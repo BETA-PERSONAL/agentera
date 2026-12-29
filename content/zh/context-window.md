@@ -2,6 +2,7 @@
 title: 上下文窗口：它为何聊着聊着就忘了
 summary: 模型一次只能看到有限的文字；对话越长，早先的细节越容易被压缩、丢掉或看漏。
 group: basics
+order: 3
 sources:
   - title: Context windows
     author: Anthropic

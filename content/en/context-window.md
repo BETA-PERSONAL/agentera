@@ -2,6 +2,7 @@
 title: "Context window: why it forgets halfway through a conversation"
 summary: A model can only see so much text at once; the longer the conversation, the more likely early details get summarised away, dropped or overlooked.
 group: basics
+order: 3
 sources:
   - title: Context windows
     author: Anthropic
