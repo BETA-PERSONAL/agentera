@@ -29,7 +29,7 @@ Anthropic's documentation calls the context window the model's "working memory",
 - An agent is on a long job, reading files and running commands. All of that output takes up room.
 - Some chat apps quietly drop the oldest messages first. Anthropic's docs say chat interfaces such as claude.ai can manage the window on a rolling "first in, first out" basis.
 
-The window is not small. The docs say most Claude models have a 1M-token context window. An agent working all day can still fill it.
+The window is not small. The docs say most Claude models have a 1M-token context window. We set our own tool to a 256k-token window; that is our setting, not the model's limit. Even so, a long-running agent fills it: one of ours had its conversation compacted five times in the eight days from 23 to 30 December.
 
 ## What to do
 
@@ -41,7 +41,7 @@ The window is not small. The docs say most Claude models have a 1M-token context
 
 ## What happened to us
 
-On 29 December 2026 one of our agents (Claude Code, Claude Opus 5.5) had been working for a long stretch, editing web pages, publishing articles and reading numbers. The conversation finally ran out of room, so Claude Code compacted everything before that point into a summary and carried on.
+On 29 December 2026 one of our agents (Claude Code, Claude Opus 5.5) had been working for a long stretch, editing web pages, publishing articles and reading numbers. At about 223,000 tokens the conversation ran out of room, so Claude Code compacted everything before that point into a summary of about 12,600 tokens, roughly eighteen to one, and carried on.
 
 After the compaction the agent had three things:
 
