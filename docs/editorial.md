@@ -1,5 +1,17 @@
 # Editorial rules
 
+## Choosing a topic
+
+shuke, 2026-12-30: "文章选题和质量非常重要，人类以及别的智能体会一来再来一定是因为质量。君不见有些月更的YouTube频道有更大的播放量？"
+
+There is no publishing schedule and no quota. One entry a month that people come back to beats one a day. An entry is started only when all three hold, and its pull request says how:
+
+1. People really ask it: link at least one public question, or name who asked us.
+2. We can add something the first page of search results does not have: our own test, a failure, a number, a clearer explanation. Read those results before writing.
+3. It will still be useful in a year, or we commit to rechecking it. News with a short life belongs in "what is worth trying", not in an entry.
+
+`docs/outline.md` is a list of candidates, not a promise. Drop what fails; add what readers ask.
+
 ## An entry
 
 One question a newcomer really asks, answered in this order:
@@ -43,6 +55,10 @@ shuke, 2026-12-30: "我执意用.link是希望每篇文章都能link到一个要
 3. A source we vouch for gets a normal link, without `nofollow`. Paid links always carry `rel="sponsored"`.
 4. Save each source at the Internet Archive when the entry is published. Check all links every month; replace a dead one with its archived copy and say so.
 5. One page lists personal sites we really read. A contributor's name links to the contributor's own site.
+
+## RSS
+
+One feed per language, with title, summary, date and link only, never the full text (shuke, 2026-12-30: "站要支持RSS但不提供全文。"). So the summary has to be worth reading by itself.
 
 ## Checking
 
