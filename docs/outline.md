@@ -29,7 +29,7 @@ State: idea, writing, checking, published. Order inside a group is reading order
 | 21 | safety | 密钥与隐私：什么不可让它看见 | idea |
 | 22 | safety | git 是你的后悔药 | idea |
 | 23 | safety | 提示注入：网页和邮件里的陷阱 | idea |
-| 24 | safety | 它说「做完了」，怎么查 | writing |
+| 24 | safety | 它说「做完了」，怎么查 | checking |
 | 25 | many | 两个订阅怎么协作，不互相覆盖（引路篇可改用） | idea |
 | 26 | many | 一个写，一个审：为何要换一家模型 | idea |
 | 27 | many | 子 agent 何时划算，何时费钱 | idea |
