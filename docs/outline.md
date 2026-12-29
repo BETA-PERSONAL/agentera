@@ -6,9 +6,9 @@ State: idea, writing, checking, published. Order inside a group is reading order
 
 | # | Group | Entry | State |
 |---|---|---|---|
-| 1 | basics | 什么是 agent：和聊天机器人差在哪 | writing |
+| 1 | basics | 什么是 agent：和聊天机器人差在哪 | checking |
 | 2 | basics | 模型、工具、外壳：Claude Code、Codex、Antigravity 各是哪一层 | idea |
-| 3 | basics | 上下文窗口：它为何聊着聊着就忘了 | writing |
+| 3 | basics | 上下文窗口：它为何聊着聊着就忘了 | checking |
 | 4 | basics | token 与额度：你的钱花在哪里 | idea |
 | 5 | basics | 幻觉：它为何说得笃定却是错的 | idea |
 | 6 | basics | 它能动你的什么：文件、命令、账号 | idea |
@@ -29,7 +29,7 @@ State: idea, writing, checking, published. Order inside a group is reading order
 | 21 | safety | 密钥与隐私：什么不可让它看见 | idea |
 | 22 | safety | git 是你的后悔药 | idea |
 | 23 | safety | 提示注入：网页和邮件里的陷阱 | idea |
-| 24 | safety | 它说「做完了」，怎么查 | writing |
+| 24 | safety | 它说「做完了」，怎么查 | checking |
 | 25 | many | 两个订阅怎么协作，不互相覆盖（引路篇可改用） | idea |
 | 26 | many | 一个写，一个审：为何要换一家模型 | idea |
 | 27 | many | 子 agent 何时划算，何时费钱 | idea |
