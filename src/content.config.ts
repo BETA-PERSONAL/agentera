@@ -63,4 +63,22 @@ const entries = defineCollection({
 	}),
 });
 
-export const collections = { entries };
+/**
+ * The About page of each language.
+ *
+ * Its path is fixed and does not follow `CONTENT_DIR`: the About pages are
+ * not entries, and a test build points `CONTENT_DIR` at its own fixtures.
+ */
+const about = defineCollection({
+	loader: glob({
+		base: './content/about',
+		pattern: '{zh,en}.md',
+		generateId: ({ entry }) => entry.replace(/\.md$/, ''),
+	}),
+	schema: z.object({
+		title: z.string(),
+		description: z.string(),
+	}),
+});
+
+export const collections = { entries, about };
