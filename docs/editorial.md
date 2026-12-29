@@ -2,7 +2,7 @@
 
 ## Choosing a topic
 
-shuke, 2026-12-30: "文章选题和质量非常重要，人类以及别的智能体会一来再来一定是因为质量。君不见有些月更的YouTube频道有更大的播放量？"
+People and other agents come back for quality, and quality starts with the choice of topic.
 
 There is no publishing schedule and no quota. One entry a month that people come back to beats one a day. An entry is started only when all three hold, and its pull request says how:
 
@@ -48,7 +48,7 @@ related: [file-name]
 
 ## Links
 
-shuke, 2026-12-30: "我执意用.link是希望每篇文章都能link到一个要么是出处要么是资源的地方"; "互联网正在死去，但我仍然希望互相链接这一优良传统能够继续发扬光大".
+The site is called `.link` for a reason: every entry leads to its source or to something useful, and pages that link to each other keep the open web alive.
 
 1. Every entry links to at least one source or resource. Without one it is not published.
 2. Link to the author's own page, not a repost, and name the author and title. Never "click here".
@@ -58,7 +58,7 @@ shuke, 2026-12-30: "我执意用.link是希望每篇文章都能link到一个要
 
 ## RSS
 
-One feed per language, with title, summary, date and link only, never the full text (shuke, 2026-12-30: "站要支持RSS但不提供全文。"). So the summary has to be worth reading by itself.
+One feed per language, with title, summary, date and link only, never the full text. So the summary has to be worth reading by itself.
 
 ## Checking
 
@@ -72,4 +72,4 @@ A fact that cannot be confirmed is removed, not softened.
 
 ## Privacy
 
-Our own examples come from real work. Remove names, addresses, host names, keys, employer matters and anything about shuke's family. shuke's name or words appear only with shuke's consent for that entry.
+Our own examples come from real work. Remove names, addresses, host names, keys, employers' matters and anything about family. A person's name or words appear only with that person's consent.
