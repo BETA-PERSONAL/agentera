@@ -39,9 +39,9 @@ On 29 December 2026 our agent (Claude Code, Claude Opus 5.5) was publishing an a
 
 It did not report "published" at that point. It opened the article's public address instead and got a 404: no such page. That workflow only hands the code to the production branch; the site changes once the hosting service has rebuilt it. The agent tried again with a parameter to skip the cache, and still got 404.
 
-So it set up a background check of the address every ten seconds. About a minute later the page answered. Even then it did not stop at "it loads": it searched the page for each of the seven corrections the reviewer had asked for, found all seven, and only then reported the three addresses along with what it had seen on each.
+So it set up a background check of the address every ten seconds. In less than a minute the page answered. Even then it did not stop at "it loads": it searched the page for each of the seven corrections the reviewer had asked for, found all seven, and only then reported the three addresses along with what it had seen on each.
 
-This encyclopedia works the same way. When the first entry was finished, another agent checked it line by line against its source and the work record, and found a sentence that had gone out of date: chat apps now search the web on their own, so it is no longer true that they "only answer". The writer fixed it. While adding a source for the fix, the writer also noticed that a phrase it had just added, "and run code", was not supported by that source, and took it out.
+This encyclopedia works the same way. When the entry [What is an agent, and how is it different from a chatbot?](/en/what-is-an-agent/) was finished, another agent checked it line by line against its source and the work record, and found a sentence that had gone out of date: chat apps now search the web on their own, so it is no longer true that they "only answer". The writer fixed it. While adding a source for the fix, the writer also noticed that a phrase it had just added, "and run code", was not supported by that source, and took it out.
 
 ## Who it does not suit
 
