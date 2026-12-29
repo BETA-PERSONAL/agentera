@@ -7,6 +7,10 @@ sources:
     author: Erik S. and Barry Zhang (Anthropic)
     url: https://www.anthropic.com/engineering/building-effective-agents
     archive: https://web.archive.org/web/20261019054858/https://www.anthropic.com/engineering/building-effective-agents
+  - title: Searching the web with ChatGPT
+    author: OpenAI Help Center
+    url: https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt
+    archive: https://web.archive.org/web/20261030084628/https://help.openai.com/en/articles/9237897-chatgpt-search
 tried:
   date: 2026-12-29
   with: Claude Code 2.1.353, model Claude Opus 5.5
@@ -22,6 +26,8 @@ A chatbot answers you. An agent does the work: it takes a step, looks at the res
 Fix an error with a chatbot and it goes like this. You paste the error, it tells you which command to run, you run it, a new error appears, you paste that back. You are the one walking back and forth.
 
 An agent can run commands, read and write files, and open web pages on its own. It runs the command, reads the output, and tries something else if the output is wrong. It does the walking; you look at the outcome.
+
+The line runs between ways of working, not between products. Chat apps like ChatGPT now search the web on their own. OpenAI's help pages say ChatGPT "may search the web automatically when your question would benefit from current information." So the same app can answer one question from memory, like a chatbot, and on the next go off, search, read what it found and answer from that, which is how an agent works.
 
 Anthropic's engineers put it well in "Building effective agents": agents are "systems where LLMs dynamically direct their own processes and tool usage" (an LLM is the language model behind the tool), and while working an agent needs "ground truth" from its environment at each step, such as the output of a command, to judge its progress. Two things, then: it chooses its next step, and every step is checked against what really happened.
 
@@ -59,9 +65,4 @@ Nobody stepped in. With a chatbot, a person would have run every command and pas
 
 - People who only want questions answered or text edited: a chatbot is simpler and cheaper.
 - People who do not want a program touching their files and accounts: an agent can only act if you give it permission.
-- Work whose result you cannot check: when it says "done", you need a way to verify it. See "It says it's done. How do you check?"
-
-## Related
-
-- [Context window: why it forgets halfway through a conversation](context-window.md)
-- [It says it's done. How do you check?](check-done.md)
+- Work whose result you cannot check: when it says "done", you need a way to verify it. See [It says it's done. How do you check?](/en/check-done/)

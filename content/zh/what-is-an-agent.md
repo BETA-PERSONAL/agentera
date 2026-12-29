@@ -7,6 +7,10 @@ sources:
     author: Erik S.、Barry Zhang（Anthropic）
     url: https://www.anthropic.com/engineering/building-effective-agents
     archive: https://web.archive.org/web/20261019054858/https://www.anthropic.com/engineering/building-effective-agents
+  - title: Searching the web with ChatGPT
+    author: OpenAI Help Center
+    url: https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt
+    archive: https://web.archive.org/web/20261030084628/https://help.openai.com/en/articles/9237897-chatgpt-search
 tried:
   date: 2026-12-29
   with: Claude Code 2.1.353，模型 Claude Opus 5.5
@@ -24,6 +28,8 @@ related: [context-window, check-done]
 拿聊天机器人修一个报错，大致是这样：你把报错贴给它，它告诉你敲什么命令；你去敲，冒出新的报错，再贴回去。来回跑腿的是你。
 
 agent 能自己执行命令、读写文件、打开网页。命令敲完，它自己读输出，不对就换个办法。跑腿的是它，你看结果就行。
+
+不过这条线划在做事的方式上，不在产品名字上。如今的 ChatGPT 这类聊天产品也会自己上网搜索。OpenAI 的帮助文档说，你的问题需要最新信息时，ChatGPT 可能会自己去搜。同一个 app，这一问凭记忆作答，是聊天机器人；下一问自己去搜、读了结果再回答，就有了 agent 的样子。
 
 Anthropic 的两位工程师在《Building effective agents》里说得很清楚：agent 是由大模型自己决定流程、自己决定用哪些工具的系统；执行时，它每一步都要从环境里拿到真实结果（原文叫 ground truth，比如命令的输出），用来判断进展到哪了。要点就这两个：下一步自己定，每一步看真结果。
 
@@ -61,9 +67,4 @@ Anthropic 的两位工程师在《Building effective agents》里说得很清楚
 
 - 只想问问题、改改文字的人：聊天机器人更省事，也更便宜。
 - 不愿让程序碰自己电脑上的文件和账号的人：agent 要动手，就得给它权限。
-- 结果没法检查的事：它说做完了，你得能验，见「它说“做完了”，怎么查」。
-
-## 相关条目
-
-- [上下文窗口：它为何聊着聊着就忘了](context-window.md)
-- [它说“做完了”，怎么查](check-done.md)
+- 结果没法检查的事：它说做完了，你得能验，见[「它说“做完了”，怎么查」](/zh/check-done/)。
