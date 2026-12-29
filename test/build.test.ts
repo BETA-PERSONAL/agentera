@@ -245,6 +245,21 @@ describe('the stylesheet', () => {
 		// The dark theme changes the colours, not the measure.
 		expect(dark['--bg']).not.toBe(light['--bg']);
 	});
+
+	it('gives the language by the attribute, so the code keeps its own font', () => {
+		const style = css();
+		// `:lang()` matches every element and is stronger than `code`, so the
+		// code of a page would lose its own font. The rule has to name only
+		// the elements that declare a language; the rest inherits from them.
+		expect(style).not.toContain(':lang(');
+		expect(style).toMatch(/\[lang=['"]?zh['"]?\]/);
+		expect(style).toMatch(/\[lang=['"]?en['"]?\]/);
+		// The body must not name a font of its own, or the English page would
+		// get the Chinese one.
+		expect(style).not.toMatch(/body\{[^}]*font-family/);
+		// The code and the pre keep the monospace font.
+		expect(style).toMatch(/code,\s*pre\{[^}]*font-family:\s*var\(--font-mono\)/);
+	});
 });
 
 describe('the language home', () => {

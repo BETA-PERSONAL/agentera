@@ -34,8 +34,8 @@
 	 */
 	--font-latin: 'Noto Sans', 'Liberation Sans', 'DejaVu Sans', 'Segoe UI',
 		'Helvetica Neue', Arial, Roboto, system-ui, sans-serif;
-	--font-cjk: system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC',
-		'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+	--font-cjk: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+		'Noto Sans CJK SC', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono',
 		'DejaVu Sans Mono', monospace;
 }
@@ -52,16 +52,18 @@
 }
 
 /*
- * The language decides the font and the measure. `:lang()` follows the
- * language of an element, so the English paragraph on the front page — a
- * Chinese page with one English paragraph — gets the Latin font too.
+ * The language decides the font and the measure. The rule matches only the
+ * elements that carry a `lang` attribute, and the text below them inherits
+ * the font — so an element with its own rule, `code` for one, keeps it.
+ * The English paragraph on the front page — a Chinese page with one English
+ * paragraph — says `lang="en"`, so it gets the Latin font too.
  */
-:lang(zh) {
+[lang='zh'] {
 	font-family: var(--font-cjk);
 	--measure: 34em;
 }
 
-:lang(en) {
+[lang='en'] {
 	font-family: var(--font-latin);
 	--measure: var(--measure-en);
 }
@@ -74,7 +76,6 @@ body {
 	margin: 0;
 	background: var(--bg);
 	color: var(--fg);
-	font-family: var(--font-cjk);
 	font-size: var(--size-body);
 	line-height: 1.75;
 	/* Nothing may push the page sideways on a narrow phone. */
@@ -143,13 +144,18 @@ a {
 .site-footer {
 	border-top: 1px solid var(--border);
 	color: var(--muted);
-	font-size: 0.9rem;
 }
 
+/*
+ * The font size of the footer sits on the links, not on the footer: the
+ * measure is in `em`, so a smaller font on the footer would make the footer
+ * narrower than the page above it.
+ */
 .site-footer nav {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.35rem 1rem;
+	font-size: 0.9rem;
 }
 
 /*
@@ -206,12 +212,21 @@ hr {
 	margin: 2.5rem 0 1.5rem;
 }
 
-code {
+code,
+pre {
 	font-family: var(--font-mono);
+}
+
+code {
 	background: var(--panel);
 	border-radius: 4px;
 	padding: 0.1em 0.35em;
 	font-size: 0.9em;
+}
+
+pre {
+	/* A long line scrolls inside the block, not sideways on the page. */
+	overflow-x: auto;
 }
 
 img {

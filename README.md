@@ -31,9 +31,11 @@ npm run dev         # the site, at http://localhost:4321/
 npm run screenshots # the pictures of the site, in docs/screenshots/
 ```
 
-`npm run screenshots` needs a Chrome or Chromium on the machine (`CHROME_PATH`
-says where); it takes the pictures of the site and measures the longest line
-of every page, the sideways scrolling at 320px and the font the browser used.
+`npm run screenshots` reads the site in `dist/`, so run `npm run build` first —
+without it the script stops. It needs a Chrome or Chromium on the machine
+(`CHROME_PATH` says where); it takes the pictures of the site and measures the
+longest line of every page, the sideways scrolling at 320px, the font of the
+code and the font the browser used.
 
 The site URL lives in one place, `src/config/site.ts`. An entry is a Markdown file in
 `content/zh/` or `content/en/`; its front matter is described in

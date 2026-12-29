@@ -21,10 +21,14 @@ interface Node {
 	children?: Node[];
 }
 
-/** The text of a tree, with the markup gone and the punctuation kept. */
+/**
+ * The text of a tree, with the markup gone and the punctuation kept.
+ *
+ * Every node that carries text carries it in `value` — a word, a piece of
+ * inline code, a tag. The children of a node are the text between the marks.
+ * Both are kept, or a title would lose the words inside `code` and the tags.
+ */
 function textOf(node: Node): string {
-	if (node.type === 'text') {
-		return node.value ?? '';
-	}
-	return (node.children ?? []).map(textOf).join('');
+	const own = node.value ?? '';
+	return own + (node.children ?? []).map(textOf).join('');
 }

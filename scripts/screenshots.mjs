@@ -13,12 +13,14 @@
  * - that no page scrolls sideways at 320px;
  * - which platform font the browser really used for the English title.
  *
- * Run it after `npm run build`:
+ * It reads the built site in `dist/`, so build it first:
  *
+ *     npm run build
  *     node scripts/screenshots.mjs
  */
 
 import { spawn, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -243,7 +245,23 @@ const MEASURE_ARIAL = `(() => {
 	return ${MEASURE};
 })()`;
 
+/**
+ * The fonts the browser really used: the body of the page, and the code in
+ * it. A stylesheet cannot promise that the code keeps its own font — the
+ * language of the page can take it away — so the browser has to say.
+ */
+const FONTS = `(() => {
+	const code = document.querySelector('code, pre');
+	return {
+		body: getComputedStyle(document.body).fontFamily,
+		code: code ? getComputedStyle(code).fontFamily : null,
+	};
+})()`;
+
 async function main() {
+	if (!existsSync(DIST)) {
+		throw new Error('no dist/ — build the site first: npm run build');
+	}
 	const { bin, version } = findChrome();
 	const { chrome, endpoint, profile } = await launch(bin);
 	const client = await connect(endpoint);
@@ -331,8 +349,11 @@ async function main() {
 		const narrow = await evaluate(MEASURE);
 		await open(`file://${page.file}`, { width: 1200, height: 900, theme: 'light' });
 		const wide = await evaluate(MEASURE);
+		// The fonts before the Arial measurement: that one puts a style into
+		// the page, and the code would then read as Arial.
+		const fonts = await evaluate(FONTS);
 		const arial = await evaluate(MEASURE_ARIAL);
-		lines.push({ page: page.name, narrow, wide, arial });
+		lines.push({ page: page.name, narrow, wide, arial, fonts });
 	}
 
 	// Which platform font the browser really used for the English title.
@@ -370,6 +391,9 @@ async function main() {
 				`   320px scrolls: ${line.narrow.wide ? 'YES' : 'no'}`,
 		);
 		console.log(`      ${line.wide.worst}`);
+		if (line.fonts.code) {
+			console.log(`      code in: ${line.fonts.code}`);
+		}
 	}
 	console.log('');
 	console.log('the platform font of the English title');
@@ -395,6 +419,11 @@ async function main() {
 			if (measured.latin > 70) {
 				problems.push(`${line.page} has a line of ${measured.latin} Latin letters (${font})`);
 			}
+		}
+		// The code keeps its own font: the language of the page must not
+		// take it away.
+		if (line.fonts.code && !/monospace/i.test(line.fonts.code)) {
+			problems.push(`${line.page} renders its code in ${line.fonts.code}`);
 		}
 	}
 	if (problems.length > 0) {

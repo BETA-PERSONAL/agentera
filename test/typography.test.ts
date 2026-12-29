@@ -32,4 +32,12 @@ describe('the typographic punctuation of the plain text', () => {
 	it('leaves a text without punctuation as it is', () => {
 		expect(typographic('Building effective agents')).toBe('Building effective agents');
 	});
+
+	it('keeps the words inside the code of a title', () => {
+		expect(typographic('What does `CLAUDE.md` do?')).toBe('What does CLAUDE.md do?');
+	});
+
+	it('keeps the tags of a title', () => {
+		expect(typographic('What is <thinking>?')).toBe('What is <thinking>?');
+	});
 });
