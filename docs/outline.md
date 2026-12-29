@@ -6,7 +6,7 @@ State: idea, writing, checking, published. Order inside a group is reading order
 |---|---|---|---|
 | 1 | basics | 什么是 agent：和聊天机器人差在哪 | writing |
 | 2 | basics | 模型、工具、外壳：Claude Code、Codex、Antigravity 各是哪一层 | idea |
-| 3 | basics | 上下文窗口：它为何聊着聊着就忘了 | writing |
+| 3 | basics | 上下文窗口：它为何聊着聊着就忘了 | checking |
 | 4 | basics | token 与额度：你的钱花在哪里 | idea |
 | 5 | basics | 幻觉：它为何说得笃定却是错的 | idea |
 | 6 | basics | 它能动你的什么：文件、命令、账号 | idea |
