@@ -3,10 +3,10 @@ import type { Lang } from './entries';
 /**
  * The words of the privacy page, in the language of the page.
  *
- * The page says what the site collects. Everything it says is true whether
- * or not the site has a Google Analytics ID: the sentence about Google
- * Analytics is the only one that changes, and it changes to say that Google
- * Analytics is not in use.
+ * The page says what the site collects. The sections about the choice — what
+ * the reader chose, and where to change it — are only rendered when the site
+ * has a Google Analytics ID, because a site without one has no choice to
+ * make and no cookie to delete.
  */
 export interface PrivacyText {
 	title: string;
@@ -19,7 +19,7 @@ export interface PrivacyText {
 	googleOn: string;
 	/** Google Analytics, when the site has none. */
 	googleOff: string;
-	/** The cookies the Google tag writes, and how the choice is kept. */
+	/** No accounts, no forms, nothing to fill in. */
 	noAccounts: string;
 	choiceHeading: string;
 	choiceStored: string;
@@ -30,7 +30,7 @@ export interface PrivacyText {
 export const PRIVACY: Record<Lang, PrivacyText> = {
 	zh: {
 		title: '隐私说明',
-		description: '本站收集什么，不收集什么，以及你怎么改你的选择。',
+		description: '本站收集什么，不收集什么。',
 		collectHeading: '我们收集什么',
 		cloudflare:
 			'Cloudflare Web Analytics 只数访问次数，用的是 cookie 以外的办法，不写 cookie。它记的是页面被打开了几次，不记你是谁。',
@@ -48,7 +48,7 @@ export const PRIVACY: Record<Lang, PrivacyText> = {
 	},
 	en: {
 		title: 'Privacy',
-		description: 'What this site collects, what it does not, and how to change your choice.',
+		description: 'What this site collects, and what it does not.',
 		collectHeading: 'What we collect',
 		cloudflare:
 			'Cloudflare Web Analytics counts visits without cookies. It records how many times a page was opened, not who you are.',

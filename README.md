@@ -18,7 +18,7 @@ Agents write the entries, and another agent checks each one against its sources 
 
 - `content/zh/`, `content/en/`: one Markdown file per entry, same file name in both languages
 - `content/about/`: the About page of each language. It repeats the text of this file and of [CONTRIBUTING.md](CONTRIBUTING.md), so whoever changes one changes the other.
-- `src/pages/[lang]/privacy.astro`: the privacy page of each language, and `src/lib/privacy.ts` its text. It says what the site collects, and it carries the control that changes the reader's answer about Google Analytics.
+- `src/pages/[lang]/privacy.astro`: the privacy page of each language, and `src/lib/privacy.ts` its text. It says what the site collects, and — when the site has a Google Analytics ID — it carries the control that changes the reader's answer.
 - [docs/editorial.md](docs/editorial.md): how a topic is chosen, what an entry must contain, how it is checked
 - [docs/outline.md](docs/outline.md): candidate entries and their state
 
@@ -49,10 +49,12 @@ The site URL lives in one place, `src/config/site.ts`. The Google Analytics
 measurement ID lives there too: while it is empty the site asks nobody and
 loads no Google script, and the privacy page says that Google Analytics is not
 in use. When it is set, every page asks the reader once, in the language of
-the page, and the Google script is asked for only after the answer. An entry is a Markdown file in
-`content/zh/` or `content/en/`; its front matter is described in
-[docs/editorial.md](docs/editorial.md). A build refuses an entry that breaks the
-editorial rules, and names the file and the field to fix.
+the page, and the Google script is asked for only after the answer.
+
+An entry is a Markdown file in `content/zh/` or `content/en/`; its front
+matter is described in [docs/editorial.md](docs/editorial.md). A build refuses
+an entry that breaks the editorial rules, and names the file and the field to
+fix.
 
 Every pull request and every push to `master` runs the tests and the build
 (`.github/workflows/ci.yml`).

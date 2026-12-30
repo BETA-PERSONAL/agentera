@@ -215,8 +215,8 @@ a {
 	margin: 0;
 }
 
-.ga-question-actions,
-.ga-control-actions {
+.ga-question-actions:not([hidden]),
+.ga-control-actions:not([hidden]) {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem;

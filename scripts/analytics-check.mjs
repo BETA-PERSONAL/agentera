@@ -22,7 +22,6 @@
  * under the name of the site (`agentera.link`, mapped to 127.0.0.1 by
  * Chrome), and every Google host is blocked, so nothing leaves the machine.
  *
- *     npm run build
  *     npm run analytics-check
  */
 
@@ -259,22 +258,28 @@ async function main() {
 		exceptions.length = 0;
 	}
 
-	/** Plant the cookies the Google tag would write. */
+	/**
+	 * Plant the cookies the Google tag would write: `_ga` and `_ga_<id>`,
+	 * each of them twice — once for the host alone, and once for the domain.
+	 * The domain one needs the leading dot, or Chrome makes it a host cookie
+	 * as well and the two overwrite each other.
+	 */
 	async function plantCookies() {
 		for (const name of ['_ga', '_ga_ABC123']) {
 			await send('Network.setCookie', {
 				name,
 				value: 'GS1.1.1.1.1',
-				domain: SITE,
+				domain: `.${SITE}`,
 				path: '/',
 			});
 			await send('Network.setCookie', { name, value: 'GS1.1.1.1.1', url: `${origin}/` });
 		}
 	}
 
+	/** The cookies of the site, each of them as `name@domain`. */
 	async function cookies() {
 		const found = await send('Network.getCookies', { urls: [`${origin}/`] });
-		return found.cookies.map((cookie) => cookie.name);
+		return found.cookies.map((cookie) => `${cookie.name}@${cookie.domain}`);
 	}
 
 	const checks = [];
@@ -325,8 +330,12 @@ async function main() {
 	await plantCookies();
 	const planted = await cookies();
 	check(
-		'the Google cookies are there before the withdrawal',
-		planted.includes('_ga') && planted.includes('_ga_ABC123'),
+		'the four Google cookies are there before the withdrawal',
+		planted.length === 4 &&
+			planted.includes(`_ga@${SITE}`) &&
+			planted.includes(`_ga@.${SITE}`) &&
+			planted.includes(`_ga_ABC123@${SITE}`) &&
+			planted.includes(`_ga_ABC123@.${SITE}`),
 		planted.join(', '),
 	);
 	await open('/zh/privacy/');
@@ -345,7 +354,7 @@ async function main() {
 	const left = await cookies();
 	check(
 		'the withdrawal deletes the Google cookies',
-		!left.includes('_ga') && !left.includes('_ga_ABC123'),
+		left.length === 0,
 		left.join(', '),
 	);
 	requests.length = 0;
@@ -357,15 +366,53 @@ async function main() {
 		`${googleRequests().length} requests`,
 	);
 
-	// 4b. A refusal on the privacy page is a withdrawal too.
-	await open('/zh/privacy/');
+	// 4b. The Back button: the browser may restore the page from its cache,
+	// without running the script again.
+	await forget();
+	await open('/zh/');
 	await evaluate(`document.querySelector('[data-ga="allow"]').click()`);
 	await new Promise((resolve) => setTimeout(resolve, 300));
+	await evaluate(`window.__persisted = false;
+		window.addEventListener('pageshow', function (event) { window.__persisted = event.persisted; });`);
+	await open('/zh/privacy/');
+	await evaluate(`document.querySelector('[data-ga="withdraw"]').click()`);
+	await new Promise((resolve) => setTimeout(resolve, 300));
+	requests.length = 0;
+	await evaluate('history.back()');
+	await new Promise((resolve) => setTimeout(resolve, 1000));
+	const persisted = await evaluate('window.__persisted === true');
+	const flagAfterBack = await evaluate(`window['ga-disable-${GA_ID}']`);
+	check(
+		'the browser restored the page from its cache',
+		persisted === true,
+		`persisted: ${persisted}`,
+	);
+	check(
+		'the restored page stops Google Analytics',
+		flagAfterBack === true,
+		`flag: ${flagAfterBack}`,
+	);
+	const askedAfterBack = await evaluate(
+		`(() => { const q = document.getElementById('ga-question'); return !!q && !q.hidden; })()`,
+	);
+	check('the restored page asks again', askedAfterBack === true);
+	check(
+		'and asks for no Google request',
+		googleRequests().length === 0,
+		`${googleRequests().length} requests`,
+	);
+
+	// 4c. A refusal on the privacy page is a withdrawal too.
+	await forget();
+	await open('/zh/');
+	await evaluate(`document.querySelector('[data-ga="allow"]').click()`);
+	await new Promise((resolve) => setTimeout(resolve, 300));
+	await open('/zh/privacy/');
 	await plantCookies();
 	const plantedAgain = await cookies();
 	check(
-		'the Google cookies are there again',
-		plantedAgain.includes('_ga') && plantedAgain.includes('_ga_ABC123'),
+		'the four Google cookies are there again',
+		plantedAgain.length === 4,
 		plantedAgain.join(', '),
 	);
 	await evaluate(`document.querySelector('[data-ga="refuse"]').click()`);
@@ -379,7 +426,7 @@ async function main() {
 	const leftAgain = await cookies();
 	check(
 		'the refusal on the privacy page deletes the Google cookies',
-		!leftAgain.includes('_ga') && !leftAgain.includes('_ga_ABC123'),
+		leftAgain.length === 0,
 		leftAgain.join(', '),
 	);
 
@@ -466,6 +513,31 @@ async function main() {
 		'the control says the choice cannot be kept',
 		noStorage.length > 0 && /cannot|不能/.test(noStorage),
 		noStorage,
+	);
+	const actionsShown = await evaluate(
+		`(() => {
+			const actions = document.getElementById('ga-control-actions');
+			return actions ? getComputedStyle(actions).display : 'none';
+		})()`,
+	);
+	check(
+		'the buttons are not rendered without localStorage',
+		actionsShown === 'none',
+		`display: ${actionsShown}`,
+	);
+	requests.length = 0;
+	await evaluate(`document.querySelector('[data-ga="allow"]').click()`);
+	await new Promise((resolve) => setTimeout(resolve, 300));
+	check(
+		'a forced allow asks for no Google script',
+		googleRequests().length === 0,
+		`${googleRequests().length} requests`,
+	);
+	const flagWithoutStorage = await evaluate(`window['ga-disable-${GA_ID}']`);
+	check(
+		'and the tag stays off',
+		flagWithoutStorage === true,
+		`flag: ${flagWithoutStorage}`,
 	);
 
 	// The report.

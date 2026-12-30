@@ -342,10 +342,8 @@ describe('the privacy page', () => {
 	it('says what the site collects, and that it asks for nothing', () => {
 		expect(page('zh', 'privacy', 'index.html')).toContain('Cloudflare Web Analytics');
 		expect(page('zh', 'privacy', 'index.html')).toContain('不设账号');
-		expect(page('zh', 'privacy', 'index.html')).toContain('localStorage');
 		expect(page('en', 'privacy', 'index.html')).toContain('Cloudflare Web Analytics');
 		expect(page('en', 'privacy', 'index.html')).toContain('no accounts');
-		expect(page('en', 'privacy', 'index.html')).toContain('localStorage');
 	});
 });
 
@@ -366,6 +364,18 @@ describe('the site without a Google Analytics ID', () => {
 			'This site does not use Google Analytics.',
 		);
 	});
+
+	it('says nothing about a choice the site does not ask for', () => {
+		for (const file of ['zh', 'en']) {
+			const html = page(file, 'privacy', 'index.html');
+			expect(html, file).not.toContain('localStorage');
+			expect(html, file).not.toContain('id="ga-control"');
+		}
+		expect(page('zh', 'privacy', 'index.html')).not.toContain('你的选择');
+		expect(page('zh', 'privacy', 'index.html')).not.toContain('在哪里改');
+		expect(page('en', 'privacy', 'index.html')).not.toContain('Your choice');
+		expect(page('en', 'privacy', 'index.html')).not.toContain('Where to change it');
+	});
 });
 
 describe('the site with a Google Analytics ID', () => {
@@ -385,6 +395,8 @@ describe('the site with a Google Analytics ID', () => {
 				expect(html, file).toContain(word);
 			}
 			expect(html, file).toContain(`href="/${langOf(file)}/privacy/"`);
+			// The question waits for the script: it ships hidden.
+			expect(html, file).toMatch(/id="ga-question"[^>]*hidden/);
 		}
 	});
 
@@ -401,9 +413,11 @@ describe('the site with a Google Analytics ID', () => {
 		const zh = pageOf(gaOutDir, 'zh', 'privacy', 'index.html');
 		expect(zh).toContain('id="ga-control"');
 		expect(zh).toContain('只有在你允许之后才会加载');
+		expect(zh).toContain('localStorage');
 		const en = pageOf(gaOutDir, 'en', 'privacy', 'index.html');
 		expect(en).toContain('id="ga-control"');
 		expect(en).toContain('only after you allow it');
+		expect(en).toContain('localStorage');
 	});
 });
 

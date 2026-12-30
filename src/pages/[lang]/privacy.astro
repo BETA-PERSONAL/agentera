@@ -39,39 +39,41 @@ const gaOn = GA_MEASUREMENT_ID !== '';
 		<p>{gaOn ? text.googleOn : text.googleOff}</p>
 		<p>{text.noAccounts}</p>
 
-		<h2>{text.choiceHeading}</h2>
-		<p>{text.choiceStored}</p>
-
-		<h2>{text.changeHeading}</h2>
-		<p>{text.changeHow}</p>
-
 		{
 			gaOn && (
-				<div
-					class="ga-control panel"
-					id="ga-control"
-					hidden
-					data-no-storage={ui.gaNoStorage}
-					data-choice-none={ui.gaChoiceNone}
-					data-choice-allowed={ui.gaChoiceAllowed}
-					data-choice-refused={ui.gaChoiceRefused}
-				>
-					<p class="ga-control-state">
-						<span class="ga-control-label">{ui.gaCurrentChoice}</span>
-						<span id="ga-choice" />
-					</p>
-					<div class="ga-control-actions" id="ga-control-actions">
-						<button type="button" class="ga-button" data-ga="allow">
-							{ui.gaAllow}
-						</button>
-						<button type="button" class="ga-button" data-ga="refuse">
-							{ui.gaRefuse}
-						</button>
-						<button type="button" class="ga-button" data-ga="withdraw">
-							{ui.gaWithdraw}
-						</button>
+				<>
+					<h2>{text.choiceHeading}</h2>
+					<p>{text.choiceStored}</p>
+
+					<h2>{text.changeHeading}</h2>
+					<p>{text.changeHow}</p>
+
+					<div
+						class="ga-control panel"
+						id="ga-control"
+						hidden
+						data-no-storage={ui.gaNoStorage}
+						data-choice-none={ui.gaChoiceNone}
+						data-choice-allowed={ui.gaChoiceAllowed}
+						data-choice-refused={ui.gaChoiceRefused}
+					>
+						<p class="ga-control-state">
+							<span class="ga-control-label">{ui.gaCurrentChoice}</span>
+							<span id="ga-choice" role="status" />
+						</p>
+						<div class="ga-control-actions" id="ga-control-actions">
+							<button type="button" class="ga-button" data-ga="allow">
+								{ui.gaAllow}
+							</button>
+							<button type="button" class="ga-button" data-ga="refuse">
+								{ui.gaRefuse}
+							</button>
+							<button type="button" class="ga-button" data-ga="withdraw">
+								{ui.gaWithdraw}
+							</button>
+						</div>
 					</div>
-				</div>
+				</>
 			)
 		}
 	</article>
