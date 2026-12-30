@@ -10,6 +10,7 @@
     "preview": "astro preview",
     "screenshots": "node scripts/screenshots.mjs",
     "analytics-check": "node scripts/analytics-check.mjs",
+    "language-check": "node scripts/language-check.mjs",
     "report-check": "node scripts/report-check.mjs",
     "test": "vitest run"
   },

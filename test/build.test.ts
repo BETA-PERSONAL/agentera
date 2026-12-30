@@ -134,16 +134,16 @@ describe('the header and the footer', () => {
 
 	it('sends the language switch to the same entry in the other language', () => {
 		expect(page('zh', 'what-is-an-agent', 'index.html')).toContain(
-			'<a href="/en/what-is-an-agent/" hreflang="en" lang="en">',
+			'<a href="/en/what-is-an-agent/" hreflang="en" lang="en" data-lang="en">',
 		);
 		expect(page('en', 'what-is-an-agent', 'index.html')).toContain(
-			'<a href="/zh/what-is-an-agent/" hreflang="zh" lang="zh">',
+			'<a href="/zh/what-is-an-agent/" hreflang="zh" lang="zh" data-lang="zh">',
 		);
 	});
 
 	it('sends the language switch to the other home when the entry has no counterpart', () => {
 		expect(page('zh', 'context-window', 'index.html')).toContain(
-			'<a href="/en/" hreflang="en" lang="en">',
+			'<a href="/en/" hreflang="en" lang="en" data-lang="en">',
 		);
 	});
 
@@ -403,7 +403,10 @@ describe('the site without a Google Analytics ID', () => {
 	it('says nothing about a choice the site does not ask for', () => {
 		for (const file of ['zh', 'en']) {
 			const html = page(file, 'privacy', 'index.html');
-			expect(html, file).not.toContain('localStorage');
+			// The site asks for the language of the reader, so the page
+			// speaks of the browser that keeps it; it asks for no consent
+			// of Google Analytics, and says nothing about one.
+			expect(html, file).not.toContain('agentera:ga-consent');
 			expect(html, file).not.toContain('id="ga-control"');
 		}
 		expect(page('zh', 'privacy', 'index.html')).not.toContain('你的选择');

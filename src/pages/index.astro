@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import { SITE_DESCRIPTION, SITE_NAME } from '../config/site';
+import { LANGS } from '../lib/entries';
+import { LANG_CHOICE_KEY } from '../lib/language';
 ---
 
 <Base
@@ -17,6 +19,83 @@ import { SITE_DESCRIPTION, SITE_NAME } from '../config/site';
 		{ lang: 'en', path: '/en/' },
 	]}
 >
+	{/*
+		The script that sends the reader to the language they asked for.
+
+		It is an inline script, and it is in the head of the page, before the
+		stylesheet: the reader is sent on before the page is painted. It is
+		inline because a processed script is a module, and a module waits for
+		the page to be read through.
+
+		What it does, in the order the reader meets it:
+
+		- it reads the choice the reader made by hand, and goes to that
+		  language. A choice that is neither of the languages of the site is
+		  no choice at all;
+		- it reads the languages of the browser, and goes to the first one
+		  the site has. A browser that asks for neither stays here, where
+		  both languages are on offer;
+		- it goes with `location.replace`, so that the front page does not
+		  stay in the history of the reader: the Back button goes back to
+		  where the reader came from, not to the front page again.
+
+		The built pages are also opened over `file://`, by the script that
+		takes the pictures of the site. There the reader is not on a site,
+		and no language is sent: the front page is measured as it is.
+
+		The key and the languages of the site come in with `define:vars`.
+		The languages are read here, in the frontmatter, because the module
+		that holds them imports the content of the site, which the browser
+		cannot read.
+	*/}
+	<Fragment slot="head">
+		<script is:inline define:vars={{ KEY: LANG_CHOICE_KEY, LANGS }}>
+			(function () {
+				'use strict';
+
+				if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+					return;
+				}
+
+				/** The language the reader is sent to, or nothing. */
+				var chosen = null;
+
+				try {
+					var stored = window.localStorage.getItem(KEY);
+					if (stored === 'zh' || stored === 'en') chosen = stored;
+				} catch (error) {
+					// The browser will not give the choice back. The
+					// language of the browser is still read.
+				}
+
+				if (!chosen) {
+					var tags = [];
+					try {
+						if (navigator.languages && navigator.languages.length > 0) {
+							tags = Array.prototype.slice.call(navigator.languages);
+						} else if (navigator.language) {
+							tags = [navigator.language];
+						}
+					} catch (error) {
+						tags = [];
+					}
+					for (var i = 0; i < tags.length; i++) {
+						var tag = String(tags[i] || '')
+							.toLowerCase()
+							.split(/[-_]/)[0];
+						if (LANGS.indexOf(tag) !== -1) {
+							chosen = tag;
+							break;
+						}
+					}
+				}
+
+				if (!chosen) return;
+				location.replace('/' + chosen + '/');
+			})();
+		</script>
+	</Fragment>
+
 	<h1>{SITE_NAME}</h1>
 	<p class="lede">给刚认识 AI 和 agent 的人的百科全书。有中文，也有英文。</p>
 	<p class="lede" lang="en">
@@ -24,7 +103,7 @@ import { SITE_DESCRIPTION, SITE_NAME } from '../config/site';
 		English.
 	</p>
 	<ul>
-		<li><a href="/zh/" hreflang="zh" lang="zh">中文</a></li>
-		<li><a href="/en/" hreflang="en" lang="en">English</a></li>
+		<li><a href="/zh/" hreflang="zh" lang="zh" data-lang="zh">中文</a></li>
+		<li><a href="/en/" hreflang="en" lang="en" data-lang="en">English</a></li>
 	</ul>
 </Base>
