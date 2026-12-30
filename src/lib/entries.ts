@@ -2,16 +2,20 @@ import { getCollection } from 'astro:content';
 
 import { CONTENT_DIR } from '../config/content';
 import {
+	fileFor,
 	formatErrors,
 	GROUPS,
 	langOf,
+	must,
 	slugOf,
 	validateEntries,
 	type EntryData,
 	type EntryRecord,
 	type Group,
+	type PickGroup,
 	type Source,
 } from './validate';
+import { getPickRecords } from './picks';
 import { typographic } from './typography';
 
 export const LANGS = ['zh', 'en'] as const;
@@ -28,6 +32,8 @@ export interface Entry {
 	summary: string;
 	group: Group;
 	sources: Source[];
+	/** The works the entry recommends, in groups. */
+	picks: PickGroup[];
 	checked: Date;
 	related: string[];
 	order?: number;
@@ -50,18 +56,6 @@ export function formatDate(date: Date): string {
 	return `${year}-${month}-${day}`;
 }
 
-function fileFor(id: string): string {
-	const dir = CONTENT_DIR.replace(/\/+$/, '').replace(/^\.\//, '');
-	return `${dir}/${id}.md`;
-}
-
-function must<T>(value: T | undefined, file: string, field: string): T {
-	if (value === undefined || value === null) {
-		throw new Error(`${file} → ${field}: missing`);
-	}
-	return value;
-}
-
 /**
  * Every entry of the collection, checked against the editorial rules.
  *
@@ -72,18 +66,20 @@ export async function getEntries(): Promise<Entry[]> {
 	const collection = await getCollection('entries');
 	const records: EntryRecord[] = collection.map((entry) => ({
 		id: entry.id,
-		file: fileFor(entry.id),
+		file: fileFor(CONTENT_DIR, entry.id),
 		data: entry.data as EntryData,
 	}));
 
-	const errors = validateEntries(records);
+	// The picks are read here as well, so that an entry naming a pick that
+	// does not exist stops the build with every other entry.
+	const errors = validateEntries(records, await getPickRecords());
 	if (errors.length > 0) {
 		throw new Error(formatErrors(errors));
 	}
 
 	return collection.map((entry) => {
 		const data = entry.data as EntryData;
-		const file = fileFor(entry.id);
+		const file = fileFor(CONTENT_DIR, entry.id);
 		const group = must(data.group, file, 'frontmatter.group') as Group;
 		const sources: Source[] = data.sources ?? [];
 		return {
@@ -104,6 +100,7 @@ export async function getEntries(): Promise<Entry[]> {
 				...source,
 				title: typographic(source.title),
 			})),
+			picks: data.picks ?? [],
 			checked: must(data.checked, file, 'frontmatter.checked'),
 			related: data.related ?? [],
 			order: data.order,

@@ -25,6 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { connect, findChrome, launch } from './cdp.mjs';
+import { serve } from './checks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -146,6 +147,12 @@ async function main() {
 	if (!existsSync(DIST)) {
 		throw new Error('no dist/ — build the site first: npm run build');
 	}
+	// The site is served, not opened as a file: a page that links its
+	// stylesheet as a file of its own would show no styles at all from a
+	// `file://` address. The other browser checks of this repository serve
+	// the built site the same way.
+	const { server, port } = await serve(DIST);
+	const origin = `http://127.0.0.1:${port}`;
 	const { bin, version } = findChrome();
 	const { chrome, endpoint, profile } = await launch(bin);
 	const client = await connect(endpoint);
@@ -214,7 +221,7 @@ async function main() {
 		for (const lang of LANGS) {
 			for (const width of WIDTHS) {
 				for (const theme of THEMES) {
-					await open(`file://${path.join(DIST, shot.page(lang))}`, {
+					await open(`${origin}/${shot.page(lang)}`, {
 						width,
 						height: HEIGHTS[width],
 						theme,
@@ -229,9 +236,9 @@ async function main() {
 	// The measurements.
 	const lines = [];
 	for (const page of pages) {
-		await open(`file://${page.file}`, { width: NARROW, height: 900, theme: 'light' });
+		await open(`${origin}${page.name}`, { width: NARROW, height: 900, theme: 'light' });
 		const narrow = await evaluate(MEASURE);
-		await open(`file://${page.file}`, { width: 1200, height: 900, theme: 'light' });
+		await open(`${origin}${page.name}`, { width: 1200, height: 900, theme: 'light' });
 		const wide = await evaluate(MEASURE);
 		// The fonts before the Arial measurement: that one puts a style into
 		// the page, and the code would then read as Arial.
@@ -241,7 +248,7 @@ async function main() {
 	}
 
 	// Which platform font the browser really used for the English title.
-	await open(`file://${path.join(DIST, 'en', 'what-is-an-agent', 'index.html')}`, {
+	await open(`${origin}/en/what-is-an-agent/index.html`, {
 		width: 1200,
 		height: 900,
 		theme: 'light',
@@ -319,6 +326,7 @@ async function main() {
 	await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(
 		() => {},
 	);
+	await new Promise((resolve) => server.close(resolve));
 }
 
 await main();

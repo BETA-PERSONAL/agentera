@@ -75,6 +75,8 @@ export function buildSite(
 	const env = {
 		...process.env,
 		AGENTERA_CONTENT_DIR: contentDir,
+		// The picks of the test live beside the entries of the test.
+		AGENTERA_PICKS_DIR: path.join(contentDir, 'picks'),
 		AGENTERA_OUT_DIR: target,
 		AGENTERA_CACHE_DIR: cacheDir,
 		AGENTERA_GA_MEASUREMENT_ID: '',
@@ -101,19 +103,31 @@ export function buildSite(
 /** A fresh copy of the fixture content, so a test can break one entry in it. */
 export function copyFixtures(): string {
 	const dir = mkdtempSync(path.join(tmpdir(), 'agentera-content-'));
-	for (const lang of readdirSync(FIXTURE_CONTENT)) {
-		mkdirSync(path.join(dir, lang), { recursive: true });
-		for (const file of readdirSync(path.join(FIXTURE_CONTENT, lang))) {
-			writeFileSync(
-				path.join(dir, lang, file),
-				readFileSync(path.join(FIXTURE_CONTENT, lang, file)),
-			);
-		}
-	}
+	copyTree(FIXTURE_CONTENT, dir);
 	return dir;
 }
 
-/** Change the front matter of one entry in a content directory. */
+/** Copy a directory and everything in it, so the picks travel with the entries. */
+function copyTree(from: string, to: string): void {
+	mkdirSync(to, { recursive: true });
+	for (const item of readdirSync(from, { withFileTypes: true })) {
+		const source = path.join(from, item.name);
+		const target = path.join(to, item.name);
+		if (item.isDirectory()) {
+			copyTree(source, target);
+		} else {
+			writeFileSync(target, readFileSync(source));
+		}
+	}
+}
+
+/**
+ * Change the front matter of one entry of a content directory.
+ *
+ * The directory holds the entries of the site; the picks live in the
+ * `picks` directory of the same content, so a pick is broken with
+ * `breakEntry(path.join(contentDir, 'picks'), ...)`.
+ */
 export function breakEntry(
 	contentDir: string,
 	lang: string,
