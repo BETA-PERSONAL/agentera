@@ -1,6 +1,6 @@
 ---
 title: "Tokens and quota: where your money goes"
-summary: Counted in tokens, nearly everything is the agent re-reading the whole conversation. Counted in money, re-reading is only about 40%; cache writes and the agent's own output make up the rest. How a subscription quota counts any of this is not published.
+summary: In a long session, about 95% of the tokens are the agent re-reading the whole conversation, yet only about 40% of the money. In a short session of a message or two, the biggest part is the start, written to the cache. How a subscription quota counts any of this is not published.
 group: basics
 order: 4
 sources:
@@ -40,7 +40,7 @@ checked: 2026-12-30
 related: [context-window, what-is-an-agent]
 ---
 
-The short answer: every step an agent takes sends the whole conversation, tool descriptions included, back to the model. Counted in tokens, almost all of what you use is that re-reading. But re-reading comes from a cache and is cheap, so counted in money it is only about 40%. Most of the rest goes on writing to the cache and on the text the agent writes itself.
+The short answer: every step an agent takes sends the whole conversation, tool descriptions included, back to the model. In a long session, that re-reading is about 95% of the tokens. But it comes from a cache and is cheap, so counted in money it is only about 40%; the rest goes on writing to the cache and on the text the agent writes itself. A short session of a message or two is different: the biggest cost is the start, when the system prompt and tool descriptions are written to the cache. In ours that was 63% of the money, and re-reading was 6%.
 
 The prices below are Anthropic's API list prices, checked on 30 December 2026; Claude Opus 5.5 and 5.6 cost the same. A subscription such as Pro or Max is not billed this way, and how it counts against your quota is not published. The last section is about that.
 
@@ -67,14 +67,14 @@ The cache expires. According to the Claude Code docs, on a subscription within i
 
 ## Check your own
 
-1. In Claude Code, type `/usage`. The Session block lists input, output, cache read and cache write tokens per model, and a `Prompt cache (main)` line shows how much came from the cache and how many misses there were. On a subscription, the same screen shows how much went to skills, subagents and MCP servers, with suggestions. On a subscription, the `Estimated cost` there is not your bill.
+1. In Claude Code, type `/usage`. The Session block lists input, output, cache read and cache write tokens per model, and a `Prompt cache (main)` line shows how much came from the cache and how many misses there were. That line needs Claude Code 2.1.251 or later. On a subscription, the same screen shows how much went to skills, subagents and MCP servers, with suggestions. On a subscription, the `Estimated cost` there is not your bill.
 2. To see whether your cache is 5-minute or 1-hour, run `claude -p "hello" --output-format json` and look at `usage.cache_creation` in the result. Tokens under `ephemeral_1h_input_tokens` are 1-hour writes; tokens under `ephemeral_5m_input_tokens` are 5-minute writes.
 
 Then find your biggest kind and pick the matching step:
 
 - **Mostly cache reads:** when you switch to unrelated work, `/clear` or start a new session, so the old conversation stops being re-read at every step. Don't split one job into many tiny sessions, though: each new session starts by writing twenty-odd thousand tokens to the cache (our numbers are below).
-- **Mostly cache writes:** don't walk away mid-task for longer than the cache lasts, or the first message when you come back rewrites the whole conversation. Before you step away, `/compact`, which shrinks the conversation to a summary so there is less to rewrite. If you won't carry on with that work, `/clear` when you return. `/compact` is a request too; run it while the cache is still warm and it is mostly cache reads.
-- **Mostly output:** lower the effort with `/effort` for simple jobs. Thinking is billed as output, so this cuts output.
+- **Mostly cache writes:** don't walk away mid-task for longer than the cache lasts, or the first message when you come back rewrites the whole conversation. Before you step away, `/compact`, which shrinks the conversation to a summary so there is less to rewrite. Do it before you leave, not when you come back: while the cache is warm, compacting reads the conversation from the cache; once the cache has expired, it processes the whole conversation again. If you won't carry on with that work, `/clear` when you return. And don't switch models with `/model` in the middle of a job: each model has its own cache, so the next request rewrites everything.
+- **Mostly output:** lower the effort with `/effort` for simple jobs. Thinking is billed as output, so this cuts output. Set it when you start a job: on many models, changing effort in mid-session also makes the next request rewrite the whole cache. Opus, Sonnet and Haiku 5.5 or later usually keep the cache on an API key or a subscription, with some exceptions.
 - **Subagents:** each one starts from nothing. It can't read the main conversation's cache, so its first step writes its own, and that cache lasts 5 minutes by default. A subagent pays off when it handles a lot of output you don't want in the main conversation, such as test runs or log files; otherwise that output would be re-read at every step of the main conversation. For a small lookup, don't send one.
 
 ## What we counted
@@ -98,7 +98,7 @@ In the short sessions the money goes on the start. A new session's first step wr
 
 Subagents were 12% of the total at list prices. Seven of the eight read nothing from the cache on their first step and wrote 12,000 to 29,000 tokens each.
 
-Others who counted over longer periods got shares close to our long sessions. jidonglab counted 30 days of their own logs: 97% of tokens were cache reads, and at list prices reads were 56.6% of the money, writes 31.7% and output 11.6% ([post](https://dev.to/ji_ai/claude-code-token-usage-97-of-446b-tokens-were-cache-re-reads-18ji)). Dan Mercede counted a week of their own sessions, 471 of them: cache reads were 96.9% of tokens and about 46% of the money ([guide](https://www.danmercede.com/guides/where-claude-code-usage-goes)). Those are their own counts.
+Others who counted many more sessions got token shares close to our long sessions; in money, re-reading was a somewhat larger share for them than for us. jidonglab counted 30 days of their own logs: 97% of tokens were cache reads, and at list prices reads were 56.6% of the money, writes 31.7% and output 11.6% ([post](https://dev.to/ji_ai/claude-code-token-usage-97-of-446b-tokens-were-cache-re-reads-18ji)). Dan Mercede counted a week of their own sessions, 471 of them: cache reads were 96.9% of tokens and about 46% of the money ([guide](https://www.danmercede.com/guides/where-claude-code-usage-goes)). Dan Mercede also found the idle rewrites: 223 of their 21,449 calls held 42% of the written tokens, and 209 of those 223 came after a gap longer than the cache lifetime, the same thing as our 21 calls. Those are their own counts.
 
 ## Subscription quota: what isn't published
 
