@@ -1,0 +1,48 @@
+/*
+ * The styles of a pick: one work somebody else wrote, and our note on it.
+ *
+ * They live in their own stylesheet, and the pick component brings it, so
+ * that the stylesheet of the published pages — and their HTML — stay the
+ * same as they were before the picks came.
+ *
+ * Everything stays inside the measure of the page: the note is a plain list
+ * of labels and text, so a phone at 320px never scrolls sideways.
+ */
+
+.pick {
+	margin: 1.5rem 0;
+	padding-bottom: 1rem;
+	border-bottom: 1px solid var(--border);
+}
+
+.pick-group {
+	margin: 1.5rem 0;
+}
+
+.pick h4 {
+	font-size: var(--size-lead);
+	line-height: 1.4;
+	margin: 0 0 0.35rem;
+}
+
+.pick .meta {
+	margin: 0 0 0.5rem;
+}
+
+.pick .meta span + span::before {
+	content: '·';
+	margin: 0 0.4rem;
+}
+
+.pick-body p {
+	margin: 0.5rem 0;
+}
+
+.pick dt {
+	font-weight: 600;
+	margin: 0.75rem 0 0.15rem;
+}
+
+.pick dd {
+	margin: 0;
+}

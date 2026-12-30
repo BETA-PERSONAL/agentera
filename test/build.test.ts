@@ -1,11 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
 	FIXTURE_CONTENT,
+	PROJECT_ROOT,
 	breakEntry,
+	breakPick,
 	buildSite,
 	contrastRatio,
 	copyFixtures,
@@ -111,6 +113,186 @@ describe('an entry page', () => {
 		const head = withoutCounterpart.slice(0, withoutCounterpart.indexOf('</head>'));
 		expect(head).not.toContain('hreflang="en"');
 		expect(withoutCounterpart).not.toContain('/en/context-window/');
+	});
+});
+
+describe('an entry with picks', () => {
+	const picked = (lang: string) => page(lang, 'picked', 'index.html');
+
+	it.each(['zh', 'en'])('shows the picks before the body of the %s entry', (lang) => {
+		const html = picked(lang);
+		expect(html.indexOf('id="picks"')).toBeLessThan(html.indexOf('<article>'));
+	});
+
+	it.each(['zh', 'en'])('gives every pick of the %s entry the anchor of its file name', (lang) => {
+		const html = picked(lang);
+		expect(html).toContain('id="pick-first-article"');
+		expect(html).toContain('id="pick-second-article"');
+	});
+
+	it.each(['zh', 'en'])('shows the groups of the %s entry in the order they are written', (lang) => {
+		const html = picked(lang);
+		const first = lang === 'zh' ? '先读这一篇' : 'Read this one first';
+		const second = lang === 'zh' ? '再读这些' : 'Then these';
+		expect(html).toContain(first);
+		expect(html).toContain(second);
+		expect(html.indexOf(first)).toBeLessThan(html.indexOf(second));
+	});
+
+	it('shows the title, the author, the language, the date and the archive of a pick', () => {
+		const html = picked('zh');
+		expect(html).toContain('怎样做一个能把活干完的 agent');
+		expect(html).toContain('https://example.com/first-article');
+		expect(html).toContain('A. Writer');
+		// The work is in English, the note is in Chinese.
+		expect(html).toContain('英文');
+		expect(html).toContain('2026-11');
+		expect(html).toContain('2026-12-30');
+		expect(html).toContain(
+			'https://web.archive.org/web/20261201000000/https://example.com/first-article',
+		);
+	});
+
+	it('shows the body of a pick and the three parts of the note', () => {
+		const html = picked('zh');
+		expect(html).toContain('一篇讲 agent 怎么搭的文章，从头到尾读了一遍。');
+		expect(html).toContain('值得读的理由');
+		expect(html).toContain('它讲清楚了 agent 和一段普通脚本差在哪里。');
+		expect(html).toContain('要注意的地方');
+		expect(html).toContain('里面的例子都是 Python，换别的语言要自己改。');
+		expect(html).toContain('我们和它的关系');
+		expect(html).toContain('我们自己照着做过一次。');
+	});
+
+	it('shows the reading time and the translation when the pick has them', () => {
+		const html = picked('zh');
+		expect(html).toContain('18 分钟');
+		expect(html).toContain('译本');
+		expect(html).toContain('译者甲');
+		expect(html).toContain('https://example.com/first-article-zh');
+	});
+
+	it('leaves out what a pick does not have', () => {
+		const html = picked('zh');
+		// The second pick has no reading time, no translation and no stake.
+		const second = html.slice(html.indexOf('id="pick-second-article"'));
+		expect(second).not.toContain('分钟');
+		expect(second).not.toContain('译本');
+		expect(second).not.toContain('我们和它的关系');
+	});
+
+	it('shows the picks in English too', () => {
+		const html = picked('en');
+		expect(html).toContain('How to build an agent that finishes the job');
+		expect(html).toContain('Worth reading for');
+		expect(html).toContain('Watch out for');
+		expect(html).toContain('Our stake');
+		expect(html).toContain('18 min');
+		// The second work is in Chinese, the note is in English.
+		expect(html).toContain('Chinese');
+	});
+
+	it('shows the number of picks and no sources section when the entry has no sources', () => {
+		const html = picked('zh');
+		expect(html).toContain('<a href="#picks">2 个推荐</a>');
+		expect(html).not.toContain('id="sources"');
+		expect(html).not.toContain('个出处');
+		expect(html).not.toContain('0 ');
+	});
+});
+
+describe('the build that refuses', () => {
+	it('refuses a pick without a field it cannot do without', () => {
+		const contentDir = copyFixtures();
+		breakPick(contentDir, 'zh', 'first-article', (data) => {
+			delete data.worth;
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('picks/zh/first-article.md');
+		expect(build.output).toContain('frontmatter.worth');
+	});
+
+	it('refuses an entry that names a pick missing in its own language', () => {
+		const contentDir = copyFixtures();
+		// The work has a note in English, but not in Chinese.
+		rmSync(path.join(contentDir, 'picks', 'zh', 'first-article.md'));
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('zh/picked.md');
+		expect(build.output).toContain('frontmatter.picks');
+		expect(build.output).toContain('first-article');
+	});
+
+	it('refuses an entry that names the same pick twice', () => {
+		const contentDir = copyFixtures();
+		breakEntry(contentDir, 'zh', 'picked', (data) => {
+			data.picks = [
+				{ heading: '先读这一篇', items: ['first-article'] },
+				{ heading: '再读这些', items: ['first-article'] },
+			];
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('zh/picked.md');
+		expect(build.output).toContain('frontmatter.picks');
+		expect(build.output).toContain('first-article');
+	});
+
+	it('refuses an entry with neither sources nor picks', () => {
+		const contentDir = copyFixtures();
+		breakEntry(contentDir, 'zh', 'picked', (data) => {
+			delete data.picks;
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('zh/picked.md');
+		expect(build.output).toContain('frontmatter.sources');
+	});
+});
+
+describe('the published entries', () => {
+	// The site of the repository, not the fixtures: the picks are written in
+	// another issue, so the published entries are the ones without picks.
+	const published = path.join(PROJECT_ROOT, 'content');
+	let publishedOutDir = '';
+
+	beforeAll(() => {
+		const build = buildSite(published);
+		expect(build.ok, build.output).toBe(true);
+		publishedOutDir = build.outDir;
+	});
+
+	const entries = [
+		'check-done',
+		'context-window',
+		'tokens-and-quota',
+		'what-is-an-agent',
+		'what-it-can-touch',
+	];
+
+	it.each(entries)('keeps the HTML of the %s entry', (slug) => {
+		for (const lang of ['zh', 'en']) {
+			const html = pageOf(publishedOutDir, lang, slug, 'index.html');
+			// No pick, no group of picks, nothing of the picks on the page.
+			expect(html).not.toContain('id="picks"');
+			expect(html).not.toContain('id="pick-');
+			expect(html).not.toContain('href="#picks"');
+			// The facts line and the sources of the entry are the ones before
+			// the picks came.
+			expect(html).toContain('id="sources"');
+			expect(html).toContain('<a href="#sources">');
+			expect(html).not.toContain('个推荐');
+			expect(html).not.toContain('picks</a>');
+		}
 	});
 });
 

@@ -3,12 +3,23 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { FIXTURE_CONTENT, readEntry } from './helpers';
-import { validateEntries, type EntryRecord } from '../src/lib/validate';
+import {
+	validateEntries,
+	validatePicks,
+	type EntryRecord,
+	type PickRecord,
+} from '../src/lib/validate';
 
 function record(lang: string, slug: string): EntryRecord {
 	const file = path.join(FIXTURE_CONTENT, lang, `${slug}.md`);
 	const { data } = readEntry(file);
 	return { id: `${lang}/${slug}`, file, data: data as EntryRecord['data'] };
+}
+
+function pickRecord(lang: string, slug: string): PickRecord {
+	const file = path.join(FIXTURE_CONTENT, 'picks', lang, `${slug}.md`);
+	const { data } = readEntry(file);
+	return { id: `${lang}/${slug}`, file, data: data as PickRecord['data'] };
 }
 
 function records(): EntryRecord[] {
@@ -21,20 +32,69 @@ function records(): EntryRecord[] {
 	];
 }
 
+function pickRecords(): PickRecord[] {
+	return [
+		pickRecord('zh', 'first-article'),
+		pickRecord('zh', 'second-article'),
+		pickRecord('en', 'first-article'),
+		pickRecord('en', 'second-article'),
+	];
+}
+
 describe('the editorial rules the site refuses to build without', () => {
 	it('accepts the sample entries', () => {
 		expect(validateEntries(records())).toEqual([]);
 	});
 
-	it('refuses an entry without sources', () => {
+	it('refuses an entry without sources and without picks', () => {
 		const entries = records();
 		delete entries[0].data.sources;
 
-		const errors = validateEntries(entries);
+		const errors = validateEntries(entries, pickRecords());
 
 		expect(errors).toHaveLength(1);
 		expect(errors[0].file).toContain('what-is-an-agent.md');
 		expect(errors[0].field).toBe('frontmatter.sources');
+	});
+
+	it('accepts an entry with picks and without sources', () => {
+		const entries = records();
+		delete entries[0].data.sources;
+		entries[0].data.picks = [{ heading: '先读这一篇', items: ['first-article'] }];
+
+		const errors = validateEntries(entries, pickRecords());
+
+		expect(errors).toEqual([]);
+	});
+
+	it('refuses an entry that names a pick of another language', () => {
+		const entries = records();
+		// `second-article` has a note in Chinese, but not in English.
+		const picks = pickRecords().filter((pick) => pick.id !== 'en/second-article');
+		const english = entries.find((entry) => entry.id === 'en/what-is-an-agent');
+		english!.data.picks = [{ heading: 'Read this one first', items: ['second-article'] }];
+
+		const errors = validateEntries(entries, picks);
+
+		expect(errors).toHaveLength(1);
+		expect(errors[0].file).toContain('en/what-is-an-agent.md');
+		expect(errors[0].field).toBe('frontmatter.picks');
+		expect(errors[0].message).toContain('second-article');
+	});
+
+	it('refuses an entry that names the same pick twice', () => {
+		const entries = records();
+		entries[0].data.picks = [
+			{ heading: '先读这一篇', items: ['first-article'] },
+			{ heading: '再读这些', items: ['first-article'] },
+		];
+
+		const errors = validateEntries(entries, pickRecords());
+
+		expect(errors).toHaveLength(1);
+		expect(errors[0].file).toContain('what-is-an-agent.md');
+		expect(errors[0].field).toBe('frontmatter.picks');
+		expect(errors[0].message).toContain('first-article');
 	});
 
 	it('refuses an entry without a checked date', () => {
@@ -142,5 +202,46 @@ describe('the editorial rules the site refuses to build without', () => {
 		expect(errors[0].file).toContain('privacy.md');
 		expect(errors[0].field).toBe('file name');
 		expect(errors[0].message).toContain('privacy');
+	});
+});
+
+describe('the rules of a pick', () => {
+	it('accepts the sample picks', () => {
+		expect(validatePicks(pickRecords())).toEqual([]);
+	});
+
+	it('refuses a pick without a field it cannot do without', () => {
+		const picks = pickRecords();
+		delete picks[0].data.worth;
+
+		const errors = validatePicks(picks);
+
+		expect(errors).toHaveLength(1);
+		expect(errors[0].file).toContain('first-article.md');
+		expect(errors[0].field).toBe('frontmatter.worth');
+	});
+
+	it('refuses a pick whose language is not one we know', () => {
+		const picks = pickRecords();
+		picks[0].data.language = 'fr';
+
+		const errors = validatePicks(picks);
+
+		expect(errors).toHaveLength(1);
+		expect(errors[0].file).toContain('first-article.md');
+		expect(errors[0].field).toBe('frontmatter.language');
+		expect(errors[0].message).toContain('fr');
+	});
+
+	it('refuses a pick whose month is not written as YYYY-MM', () => {
+		const picks = pickRecords();
+		picks[0].data.published = '2026-11-03';
+
+		const errors = validatePicks(picks);
+
+		expect(errors).toHaveLength(1);
+		expect(errors[0].file).toContain('first-article.md');
+		expect(errors[0].field).toBe('frontmatter.published');
+		expect(errors[0].message).toContain('YYYY-MM');
 	});
 });

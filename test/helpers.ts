@@ -75,6 +75,8 @@ export function buildSite(
 	const env = {
 		...process.env,
 		AGENTERA_CONTENT_DIR: contentDir,
+		// The picks of the test live beside the entries of the test.
+		AGENTERA_PICKS_DIR: path.join(contentDir, 'picks'),
 		AGENTERA_OUT_DIR: target,
 		AGENTERA_CACHE_DIR: cacheDir,
 		AGENTERA_GA_MEASUREMENT_ID: '',
@@ -101,16 +103,22 @@ export function buildSite(
 /** A fresh copy of the fixture content, so a test can break one entry in it. */
 export function copyFixtures(): string {
 	const dir = mkdtempSync(path.join(tmpdir(), 'agentera-content-'));
-	for (const lang of readdirSync(FIXTURE_CONTENT)) {
-		mkdirSync(path.join(dir, lang), { recursive: true });
-		for (const file of readdirSync(path.join(FIXTURE_CONTENT, lang))) {
-			writeFileSync(
-				path.join(dir, lang, file),
-				readFileSync(path.join(FIXTURE_CONTENT, lang, file)),
-			);
+	copyTree(FIXTURE_CONTENT, dir);
+	return dir;
+}
+
+/** Copy a directory and everything in it, so the picks travel with the entries. */
+function copyTree(from: string, to: string): void {
+	mkdirSync(to, { recursive: true });
+	for (const item of readdirSync(from, { withFileTypes: true })) {
+		const source = path.join(from, item.name);
+		const target = path.join(to, item.name);
+		if (item.isDirectory()) {
+			copyTree(source, target);
+		} else {
+			writeFileSync(target, readFileSync(source));
 		}
 	}
-	return dir;
 }
 
 /** Change the front matter of one entry in a content directory. */
@@ -121,6 +129,21 @@ export function breakEntry(
 	mutate: (data: Record<string, unknown>) => void,
 ): string {
 	const file = path.join(contentDir, lang, `${slug}.md`);
+	const { data, body } = parseEntry(readFileSync(file, 'utf8'));
+	mutate(data);
+	const front = dumpYaml(data, { lineWidth: -1, noRefs: true }).trimEnd();
+	writeFileSync(file, `---\n${front}\n---\n\n${body}`);
+	return file;
+}
+
+/** Change the front matter of one pick in a content directory. */
+export function breakPick(
+	contentDir: string,
+	lang: string,
+	slug: string,
+	mutate: (data: Record<string, unknown>) => void,
+): string {
+	const file = path.join(contentDir, 'picks', lang, `${slug}.md`);
 	const { data, body } = parseEntry(readFileSync(file, 'utf8'));
 	mutate(data);
 	const front = dumpYaml(data, { lineWidth: -1, noRefs: true }).trimEnd();

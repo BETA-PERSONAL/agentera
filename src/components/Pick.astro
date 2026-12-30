@@ -1,0 +1,52 @@
+---
+import { getEntry, render } from 'astro:content';
+
+import { formatDate } from '../lib/entries';
+import { UI } from '../lib/labels';
+import type { Pick } from '../lib/picks';
+
+interface Props {
+	pick: Pick;
+}
+
+const { pick } = Astro.props;
+const ui = UI[pick.lang];
+const raw = await getEntry('picks', pick.id);
+const { Content } = await render(raw);
+---
+
+<article class="pick" id={`pick-${pick.slug}`}>
+	<h4><a href={pick.url}>{pick.title}</a></h4>
+	<p class="meta">
+		<span>{pick.author}</span>
+		<span>{pick.published}</span>
+		<span>{ui.workLanguage(pick.language)}</span>
+		{pick.minutes !== undefined && <span>{ui.minutes(pick.minutes)}</span>}
+		<span>{ui.checked}: {formatDate(pick.checked)}</span>
+		<span><a href={pick.archive}>{ui.archive}</a></span>
+	</p>
+	{
+		pick.translation && (
+			<p class="meta">
+				{ui.translation}: <a href={pick.translation.url}>{pick.translation.by}</a>
+			</p>
+		)
+	}
+	<div class="pick-body">
+		<Content />
+	</div>
+	<dl>
+		<dt>{ui.worth}</dt>
+		<dd>{pick.worth}</dd>
+		<dt>{ui.watch}</dt>
+		<dd>{pick.watch}</dd>
+		{
+			pick.stake && (
+				<>
+					<dt>{ui.stake}</dt>
+					<dd>{pick.stake}</dd>
+				</>
+			)
+		}
+	</dl>
+</article>

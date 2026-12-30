@@ -61,19 +61,56 @@ Write for someone who has used a chatbot and nothing else. Explain a term where 
 
 ## Front matter
 
+An entry:
+
 ```yaml
 title: 上下文窗口：它为何聊着聊着就忘了
 summary: one sentence, shown in lists and search results
 group: basics        # basics | start | daily | safety | many
 order: 3             # the number of the entry in docs/outline.md; entries without one are listed last
-sources:             # at least one
+sources:             # at least one, unless the entry has picks
   - title: page title
     author: person or organisation
     url: https://...
     archive: https://web.archive.org/...
+picks:               # the works the entry recommends, in groups
+  - heading: the group of picks
+    items: [file-name-of-a-pick]
 checked: 2026-12-30  # last day somebody confirmed that every fact still holds
 related: [file-name]
 ```
+
+An entry needs at least one source or at least one pick. A pick of an entry is
+a file of `content/picks/<language>/<file-name>.md`:
+
+```yaml
+title: the title of the work
+author: person or organisation
+url: https://...      # the work itself
+archive: https://web.archive.org/...
+language: en          # zh | en — the language of the work, not of the note
+published: 2026-12   # the month the work was published
+worth: why it is worth reading
+watch: what to watch out for
+checked: 2026-12-30  # last day somebody confirmed that every fact still holds
+minutes: 18          # optional, how long the work takes to read
+translation:         # optional, a faithful translation of the work
+  by: the translator
+  url: https://...
+stake: our own interest in the work, shown to the reader   # optional
+```
+
+The folder of a pick is the language of the note: the reader of that language.
+The `language` field is the language of the work itself; the two are
+independent, and a Chinese note on an English work is the ordinary case. The
+same file name in both folders is the same work, with a note for each
+audience.
+
+All nine fields of a pick are required, and the build refuses a pick that
+misses one, a pick whose language or month is written wrongly, an entry that
+names a pick that does not exist in its own language, the same pick twice in
+one entry, and an entry with neither sources nor picks. Every refusal names
+the file and the field.
 
 ## Links
 

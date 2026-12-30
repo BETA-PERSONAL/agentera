@@ -2,8 +2,14 @@
 import { getEntry, render } from 'astro:content';
 
 import Base from '../../layouts/Base.astro';
+import Pick from '../../components/Pick.astro';
 import { UI } from '../../lib/labels';
 import { counterpart, entryPath, formatDate, getEntries, languageHomePath } from '../../lib/entries';
+import { getPicks, picksOf } from '../../lib/picks';
+// The styles of a pick, as a file of their own. A page that shows no pick
+// does not ask for them, so the stylesheet — and the HTML — of the
+// published entries stay exactly as they were before the picks came.
+import picksCss from '../../styles/picks.css?url';
 
 export async function getStaticPaths() {
 	const entries = await getEntries();
@@ -23,6 +29,11 @@ if (!entry) {
 
 const raw = await getEntry('entries', id);
 const { Content } = await render(raw);
+
+// The works the entry recommends, in groups. The picks of the language of
+// the entry are the ones it shows.
+const groups = picksOf(entry, await getPicks());
+const pickCount = groups.reduce((total, group) => total + group.items.length, 0);
 
 const ui = UI[entry.lang];
 const other = counterpart(entry, entries);
@@ -53,37 +64,67 @@ const switchTo = other
 	feeds={[{ lang: entry.lang, path: `/${entry.lang}/rss.xml` }]}
 	switchTo={switchTo}
 >
+	{
+		groups.length > 0 && (
+			<Fragment slot="head">
+				<link rel="stylesheet" href={picksCss} />
+			</Fragment>
+		)
+	}
 	<h1>{entry.title}</h1>
 	<p class="summary">{entry.summary}</p>
 	<p class="facts">
 		<span>{ui.checked}: {formatDate(entry.checked)}</span>
-		<span><a href="#sources">{ui.sourceCount(entry.sources.length)}</a></span>
+		{pickCount > 0 && <span><a href="#picks">{ui.pickCount(pickCount)}</a></span>}
+		{entry.sources.length > 0 && <span><a href="#sources">{ui.sourceCount(entry.sources.length)}</a></span>}
 	</p>
+
+	{
+		groups.length > 0 && (
+			<section id="picks">
+				<h2>{ui.picks}</h2>
+				{groups.map((group) => (
+					<section class="pick-group">
+						<h3>{group.heading}</h3>
+						{group.items.map((pick) => (
+							<Pick pick={pick} />
+						))}
+					</section>
+				))}
+			</section>
+		)
+	}
 
 	<article>
 		<Content />
 	</article>
 
-	<hr />
+	{
+		entry.sources.length > 0 && (
+			<>
+				<hr />
 
-	<section id="sources">
-		<h2>{ui.sources}</h2>
-		<ul>
-			{
-				entry.sources.map((source) => (
-					<li>
-						<a href={source.url} rel={source.paid ? 'sponsored' : undefined}>
-							{source.title}
-						</a>
-						<span class="meta"> — {source.author}</span>
-						<div class="meta">
-							<a href={source.archive}>{ui.archive}</a>
-						</div>
-					</li>
-				))
-			}
-		</ul>
-	</section>
+				<section id="sources">
+					<h2>{ui.sources}</h2>
+					<ul>
+						{
+							entry.sources.map((source) => (
+								<li>
+									<a href={source.url} rel={source.paid ? 'sponsored' : undefined}>
+										{source.title}
+									</a>
+									<span class="meta"> — {source.author}</span>
+									<div class="meta">
+										<a href={source.archive}>{ui.archive}</a>
+									</div>
+								</li>
+							))
+						}
+					</ul>
+				</section>
+			</>
+		)
+	}
 
 	{
 		related.length > 0 && (

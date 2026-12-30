@@ -7,6 +7,22 @@ export interface UiLabels {
 	archive: string;
 	related: string;
 	otherLanguage: string;
+	/** The works an entry recommends. */
+	picks: string;
+	/** The number of picks, in the facts line. */
+	pickCount: (count: number) => string;
+	/** The heading of a note: why the work is worth reading. */
+	worth: string;
+	/** The heading of a note: what to watch out for. */
+	watch: string;
+	/** The heading of a note: our own interest in the work. */
+	stake: string;
+	/** The link to a translation of the work. */
+	translation: string;
+	/** How long the work takes to read. */
+	minutes: (count: number) => string;
+	/** The language the work itself is written in. */
+	workLanguage: (language: string) => string;
 	/** What the language home says before the entries: one or two sentences. */
 	intro: string;
 	/** The title of the language home, for the browser tab and search results. */
@@ -45,6 +61,15 @@ export const UI: Record<Lang, UiLabels> = {
 		archive: '存档',
 		related: '相关条目',
 		otherLanguage: 'English',
+		picks: '推荐',
+		pickCount: (count) => `${count} 个推荐`,
+		worth: '值得读的理由',
+		watch: '要注意的地方',
+		stake: '我们和它的关系',
+		translation: '译本',
+		minutes: (count) => `${count} 分钟`,
+		workLanguage: (language) =>
+			language === 'zh' ? '中文' : language === 'en' ? '英文' : language,
 		intro:
 			'给想用好 agent、想更懂 agent 的人的百科全书。每篇都有出处，每篇都注明最后核对的日期。',
 		homeTitle: '说得明白的 AI 与 agent 百科',
@@ -69,6 +94,15 @@ export const UI: Record<Lang, UiLabels> = {
 		sources: 'Sources',
 		sourceCount: (count) => `${count} ${count === 1 ? 'source' : 'sources'}`,
 		archive: 'Archive',
+		picks: 'Picks',
+		pickCount: (count) => `${count} ${count === 1 ? 'pick' : 'picks'}`,
+		worth: 'Worth reading for',
+		watch: 'Watch out for',
+		stake: 'Our stake',
+		translation: 'Translation',
+		minutes: (count) => `${count} min`,
+		workLanguage: (language) =>
+			language === 'zh' ? 'Chinese' : language === 'en' ? 'English' : language,
 		related: 'Related entries',
 		otherLanguage: '中文',
 		intro:
