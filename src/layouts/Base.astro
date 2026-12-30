@@ -60,6 +60,14 @@ const issueUrl = reportUrl(lang, canonical);
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		{/*
+			The slot of the head. The front page puts the script that sends
+			the reader to the language they asked for here, before the
+			stylesheet, so the page is not painted before the reader is sent
+			on. It comes after the charset, which has to be found in the
+			first bytes of the page.
+		*/}
+		<slot name="head" />
 		<title>{pageTitle}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
@@ -111,7 +119,12 @@ const issueUrl = reportUrl(lang, canonical);
 		<header class="site-header">
 			<a class="site-name" href={languageHomePath(lang)}>{SITE_NAME}</a>
 			<nav class="site-switch">
-				<a href={target.path} hreflang={target.lang} lang={target.lang}>
+				<a
+					href={target.path}
+					hreflang={target.lang}
+					lang={target.lang}
+					data-lang={target.lang}
+				>
 					{ui.otherLanguage}
 				</a>
 			</nav>
@@ -339,6 +352,55 @@ const issueUrl = reportUrl(lang, canonical);
 				</script>
 			)
 		}
+		{/*
+			The script of the language.
+
+			It is a processed script, so Astro bundles it and writes it into
+			the page: the site asks for no script file.
+
+			What it does:
+
+			- it writes down the language the reader picked, when the reader
+			  clicks a link that changes the language (the link in the
+			  header, or the links of the front page). That choice is what
+			  the front page sends the reader to from then on;
+			- a browser that cannot keep the choice still works: the page
+			  only forgets, and the reader is asked again next time.
+		*/}
+		<script>
+			import { LANG_CHOICE_KEY } from '../lib/language';
+
+			(() => {
+				/**
+				 * The storage of the browser, or nothing when the browser
+				 * will not give it.
+				 */
+				function storage() {
+					try {
+						window.localStorage.setItem(LANG_CHOICE_KEY + '-probe', '1');
+						window.localStorage.removeItem(LANG_CHOICE_KEY + '-probe');
+						return window.localStorage;
+					} catch (error) {
+						return null;
+					}
+				}
+
+				const memory = storage();
+
+				document.addEventListener('click', (event) => {
+					const target = event.target as Element | null;
+					const link = target?.closest?.('a[data-lang]');
+					if (!link || !memory) return;
+					const lang = link.getAttribute('data-lang');
+					if (lang !== 'zh' && lang !== 'en') return;
+					try {
+						memory.setItem(LANG_CHOICE_KEY, lang);
+					} catch (error) {
+						// The browser will not keep it. The page still works.
+					}
+				});
+			})();
+		</script>
 		{/*
 			The script of the selection.
 

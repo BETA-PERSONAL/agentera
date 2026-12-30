@@ -32,6 +32,7 @@ npm run dev         # the site, at http://localhost:4321/
 npm run screenshots # the pictures of the site, in docs/screenshots/
 npm run analytics-check # the browser check of the Google Analytics consent
 npm run report-check # the browser check of the button that reports a selected text
+npm run language-check # the browser check of the language of the reader
 ```
 
 `npm run screenshots` reads the site in `dist/`, so run `npm run build` first —
@@ -51,6 +52,13 @@ Chrome over it: it selects text in the pages and proves that the button that
 reports it appears, that it opens a GitHub issue with the address of the page
 and the selected text in it, that the page asks for nothing and stores nothing
 before the click, and that the button covers no selected text on a narrow phone.
+
+`npm run language-check` builds the site, serves it the same way, and drives a
+Chrome over it: it proves that the front page sends the reader to the language
+their browser asks for, that a browser that asks for neither stays on the
+front page and sees both languages, that the language the reader picks by hand
+is kept and used from then on, and that the page still works when the browser
+cannot keep the choice or has no JavaScript at all.
 
 The site URL lives in one place, `src/config/site.ts`. The Google Analytics
 measurement ID lives there too: while it is empty the site asks nobody and

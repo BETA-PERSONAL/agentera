@@ -24,6 +24,12 @@ export interface PrivacyText {
 	googleOff: string;
 	/** No accounts and no forms; what a reader writes goes to GitHub. */
 	noAccounts: string;
+	/**
+	 * The language the reader picked: it is kept in the browser of the
+	 * device, and it is always rendered, because the site asks for it even
+	 * when it has no Google Analytics ID.
+	 */
+	languageChoice: string;
 	choiceHeading: string;
 	choiceStored: string;
 	changeHeading: string;
@@ -42,6 +48,8 @@ export const PRIVACY: Record<Lang, PrivacyText> = {
 		googleOff: '本站现在没有使用 Google Analytics。',
 		noAccounts:
 			'本站不设账号，不收邮箱，也没有表单。报告错误和投稿都在 GitHub 上进行，你在那里写的内容是公开的。',
+		languageChoice:
+			'你在页首选过的语言记在这台设备的浏览器里，键名是 agentera:lang，不上传，也不到别的设备上去。下次打开首页时，站点就照着它把你送到那个语言；想换语言，点页首的那个链接就行。',
 		choiceHeading: '你的选择',
 		choiceStored:
 			'你的选择只存在你这台设备的浏览器的 localStorage 里，不上传，也不到别的设备上去。',
@@ -60,6 +68,8 @@ export const PRIVACY: Record<Lang, PrivacyText> = {
 		googleOff: 'This site does not use Google Analytics.',
 		noAccounts:
 			'There are no accounts and no forms, and the site does not ask for your email address. Mistakes are reported and entries are contributed on GitHub, where what you write is public.',
+		languageChoice:
+			'The language you pick in the header is kept in the browser on this device, under the key agentera:lang. It is not uploaded, and it does not follow you to another device. The next time you open the front page, the site sends you to that language; to change it, click the link in the header.',
 		choiceHeading: 'Your choice',
 		choiceStored:
 			'Your choice is kept in the localStorage of the browser on this device. It is not uploaded, and it does not follow you to another device.',
