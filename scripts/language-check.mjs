@@ -12,7 +12,8 @@
  *   lands on that one: `fr, en` goes to `/en/`;
  * - a browser that asks for neither stays on the front page, where both
  *   languages are on offer;
- * - the language the reader picks by hand is kept, and the front page goes
+ * - the language the reader picks by hand, in the header of a language page
+ *   or in the links of the front page, is kept, and the front page goes
  *   there from then on, whatever the browser asks for;
  * - a kept value that is neither `zh` nor `en` is no choice at all;
  * - a browser that cannot keep the choice still lands on the right language,
@@ -23,7 +24,9 @@
  * The languages of the browser are set by a script that runs before every
  * page of the browser: it reads them from the fragment of the address, so
  * that the check can ask for any list of languages it likes. One case reads
- * the language the browser really has.
+ * the language the browser really has. Every page is opened on a fresh page,
+ * because a change of the fragment alone makes no new page, and the script
+ * would not run again.
  *
  * The site is served on a loopback port under the name of the site
  * (`agentera.link`, mapped to 127.0.0.1 by Chrome), so nothing leaves the
@@ -153,8 +156,13 @@ async function main() {
 		return seen;
 	}
 
-	/** Open a page of the site. */
+	/** Open a page of the site, on a fresh page. */
 	async function open(pathname) {
+		// A fresh page every time: the script that gives the browser its
+		// languages runs when a page is made, and a change of the fragment
+		// alone makes none.
+		await send('Page.navigate', { url: 'about:blank' });
+		await sleep(300);
 		await send('Page.navigate', { url: `${origin}${pathname}` });
 		await sleep(300);
 	}
@@ -216,10 +224,15 @@ async function main() {
 	check('a browser that asks for neither stays on the front page', unknown === '/', `path: ${unknown}`);
 	check('and both languages are on offer there', both === true);
 
-	// 5. The choice the reader makes by hand.
+	// 5. The choice the reader makes by hand, in the header of a language page.
 	await forget();
 	await open('/#zh-CN,zh');
-	await waitForPath('/zh/');
+	const onChinesePage = await waitForPath('/zh/');
+	check(
+		'the header link is clicked on the Chinese page',
+		onChinesePage === '/zh/',
+		`path: ${onChinesePage}`,
+	);
 	await evaluate(`document.querySelector('.site-switch a').click()`);
 	await sleep(300);
 	const kept = await evaluate(`window.localStorage.getItem('${KEY}')`);
@@ -232,7 +245,33 @@ async function main() {
 		`path: ${remembered}`,
 	);
 
-	// 6. A kept value that is no language of the site.
+	// 6. The choice the reader makes by hand, in the links of the front page.
+	await forget();
+	await open('/#fr-FR');
+	const onFrontPage = await waitForPath('/');
+	check(
+		'the front page is there to click on',
+		onFrontPage === '/',
+		`path: ${onFrontPage}`,
+	);
+	await evaluate(`document.querySelector('main a[data-lang="en"]').click()`);
+	await sleep(300);
+	const keptOnFrontPage = await evaluate(`window.localStorage.getItem('${KEY}')`);
+	check(
+		'the language the reader clicks on the front page is kept',
+		keptOnFrontPage === 'en',
+		`kept: ${keptOnFrontPage}`,
+	);
+	// The browser asks for Chinese now: the choice of the reader is stronger.
+	await open('/#zh-CN,zh');
+	const frontPageRemembered = await waitForPath('/en/');
+	check(
+		'the front page goes to the language the reader chose there',
+		frontPageRemembered === '/en/',
+		`path: ${frontPageRemembered}`,
+	);
+
+	// 7. A kept value that is no language of the site.
 	await forget();
 	await open('/#zh-CN,zh');
 	await evaluate(`window.localStorage.setItem('${KEY}', 'de')`);
@@ -244,7 +283,7 @@ async function main() {
 		`path: ${ignored}`,
 	);
 
-	// 7. A browser that cannot keep the choice.
+	// 8. A browser that cannot keep the choice.
 	await send('Page.addScriptToEvaluateOnNewDocument', {
 		source: `Object.defineProperty(window, 'localStorage', {
 			get() { throw new Error('localStorage is not available'); },
@@ -261,7 +300,7 @@ async function main() {
 	);
 	check('and the page throws nothing', exceptions.length === 0, exceptions.join(', '));
 
-	// 8. A browser with no JavaScript.
+	// 9. A browser with no JavaScript.
 	await send('Emulation.setScriptExecutionDisabled', { value: true });
 	await open('/#zh-CN,zh');
 	const noScript = await waitForPath('/');

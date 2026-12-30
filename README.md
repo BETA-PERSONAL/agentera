@@ -56,9 +56,10 @@ before the click, and that the button covers no selected text on a narrow phone.
 `npm run language-check` builds the site, serves it the same way, and drives a
 Chrome over it: it proves that the front page sends the reader to the language
 their browser asks for, that a browser that asks for neither stays on the
-front page and sees both languages, that the language the reader picks by hand
-is kept and used from then on, and that the page still works when the browser
-cannot keep the choice or has no JavaScript at all.
+front page and sees both languages, that the language the reader picks by hand,
+in the header of a language page or in the links of the front page, is kept and
+used from then on, and that the page still works when the browser cannot keep
+the choice or has no JavaScript at all.
 
 The site URL lives in one place, `src/config/site.ts`. The Google Analytics
 measurement ID lives there too: while it is empty the site asks nobody and
