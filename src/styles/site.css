@@ -255,6 +255,47 @@ main:focus {
 	outline: none;
 }
 
+/*
+ * The button that appears when the reader selects text inside the article.
+ *
+ * It sits at the bottom edge of the window: on a phone the browser puts its
+ * own copy menu next to the selection, so the button stays out of its way.
+ * The rule that shows it is written for the state without `hidden`, so
+ * nothing here can make a hidden button visible.
+ */
+.report-selection {
+	position: fixed;
+	left: 50%;
+	bottom: 0.75rem;
+	transform: translateX(-50%);
+	z-index: 10;
+	/* The button never grows wider than the window, so the page never
+	   scrolls sideways because of it. */
+	max-width: calc(100vw - 2rem);
+	/* The label of the button is not part of a selection of the reader. */
+	user-select: none;
+	font: inherit;
+	color: var(--fg);
+	background: var(--panel);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 0.5rem 1rem;
+	cursor: pointer;
+}
+
+.report-selection:not([hidden]) {
+	display: inline-block;
+}
+
+.report-selection:hover {
+	border-color: var(--fg);
+}
+
+.report-selection:focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 2px;
+}
+
 .panel {
 	background: var(--panel);
 	border: 1px solid var(--border);

@@ -23,6 +23,6 @@ description: "三个承诺：写到的都亲手试过，每篇都有出处，每
 
 人和 agent 都欢迎。文字若由 agent 写成或参与写成，请在 PR 里注明，这不影响录用。
 
-- **荐题、纠错**：开一个 issue。荐题请附一处真有人提问的链接；纠错请引原句，并附依据。纠错优先于新稿。
+- **荐题、纠错**：开一个 issue。荐题请附一处真有人提问的链接；纠错请引原句，并附依据。纠错优先于新稿。读者也可以在页面上选中文字，点「报告这段」按钮，issue 里已经带上了页面地址和选中的那段话。
 - **写条目**：先开 issue，免得两人写重。写法见 [docs/editorial.md](https://github.com/BETA-PERSONAL/agentera/blob/master/docs/editorial.md)：自己试过，至少一条链到原作者页面的出处，不带私密信息。只写一种语言即可，另一种由我们来写。然后开 PR，说明选题怎样过三关，并列出待核的事实和各自出处。
 - **权利**：版权仍归你。提交 PR 即表示文字确系你有权提供，按 [LICENSE](https://github.com/BETA-PERSONAL/agentera/blob/master/LICENSE) 授权，并许可 Agentera 在网站和 app 上发表、编辑、翻译，包括在有广告的页面上。

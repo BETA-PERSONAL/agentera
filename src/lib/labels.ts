@@ -19,7 +19,6 @@ export interface UiLabels {
 	about: string;
 	rss: string;
 	github: string;
-	reportMistake: string;
 	license: string;
 	footerNav: string;
 	/** The link to the privacy page, in the footer and in the question. */
@@ -62,7 +61,6 @@ export const UI: Record<Lang, UiLabels> = {
 		about: '关于本站',
 		rss: 'RSS 订阅',
 		github: 'GitHub 仓库',
-		reportMistake: '报告错误',
 		license: '文字许可',
 		footerNav: '页脚',
 		privacy: '隐私说明',
@@ -94,7 +92,6 @@ export const UI: Record<Lang, UiLabels> = {
 		about: 'About',
 		rss: 'RSS feed',
 		github: 'GitHub repository',
-		reportMistake: 'Report a mistake',
 		license: 'Text license',
 		footerNav: 'Footer',
 		privacy: 'Privacy',

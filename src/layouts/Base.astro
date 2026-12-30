@@ -3,7 +3,6 @@ import '../styles/site.css';
 
 import {
 	GA_MEASUREMENT_ID,
-	ISSUE_NEW_URL,
 	LICENSE_URL,
 	REPO_URL,
 	SITE_DESCRIPTION,
@@ -12,6 +11,7 @@ import {
 } from '../config/site';
 import { languageHomePath, type Lang } from '../lib/entries';
 import { UI } from '../lib/labels';
+import { REPORT, reportUrl } from '../lib/report';
 
 interface Props {
 	title: string;
@@ -50,10 +50,9 @@ const target = switchTo ?? { lang: other, path: languageHomePath(other) };
 const aboutPath = `/${lang}/about/`;
 const privacyPath = `/${lang}/privacy/`;
 const feedPath = `/${lang}/rss.xml`;
-// The title of the new issue carries the address of the page, so the reader
-// does not have to say which page is wrong.
-const issueTitle = `${ui.reportMistake}: ${canonical}`;
-const reportUrl = `${ISSUE_NEW_URL}?title=${encodeURIComponent(issueTitle)}`;
+// The new issue carries the address of the page, so the reader does not have
+// to say which page is wrong.
+const issueUrl = reportUrl(lang, canonical);
 ---
 
 <!doctype html>
@@ -122,13 +121,22 @@ const reportUrl = `${ISSUE_NEW_URL}?title=${encodeURIComponent(issueTitle)}`;
 			<slot />
 		</main>
 
+		{/*
+			The button that appears when the reader selects text inside the
+			article. It sits next to the article, not inside it, so the text
+			the reader selected is not part of the content of the page.
+		*/}
+		<button type="button" class="report-selection" id="report-selection" hidden>
+			{REPORT[lang].button}
+		</button>
+
 		<footer class="site-footer">
 			<nav aria-label={ui.footerNav}>
 				<a href={aboutPath} lang={lang}>{ui.about}</a>
 				<a href={privacyPath} lang={lang}>{ui.privacy}</a>
 				<a href={feedPath}>{ui.rss}</a>
 				<a href={REPO_URL} rel="noopener">{ui.github}</a>
-				<a href={reportUrl}>{ui.reportMistake}</a>
+				<a href={issueUrl}>{REPORT[lang].mistake}</a>
 				<a href={LICENSE_URL} rel="license">{ui.license}</a>
 			</nav>
 		</footer>
@@ -331,5 +339,99 @@ const reportUrl = `${ISSUE_NEW_URL}?title=${encodeURIComponent(issueTitle)}`;
 				</script>
 			)
 		}
+		{/*
+			The script of the selection.
+
+			It is a processed script, so Astro bundles it. The bundle holds
+			one module and no import left, and a bundle under
+			`assetsInlineLimit` (4 KB by default) is written into the page
+			itself: the page asks for no script file, and the site asks for
+			nothing but its own stylesheet.
+
+			What it does:
+
+			- it watches the selection, and shows the button when the
+			  selection is inside `<main>` and holds more than white space;
+			- it hides the button when the selection goes;
+			- it opens the new issue with the address of the page and the
+			  text the reader selected, in a new tab.
+		*/}
+		<script>
+			import type { Lang } from '../lib/entries';
+			import { reportUrl } from '../lib/report';
+
+			(() => {
+				const button = document.getElementById('report-selection');
+				const main = document.querySelector('main');
+				if (!button || !main) return;
+
+				const lang = document.documentElement.lang as Lang;
+				const canonical = document.querySelector('link[rel="canonical"]');
+				const page = canonical
+					? canonical.getAttribute('href')
+					: window.location.href;
+
+				/** The text of the selection, as it was when the button appeared. */
+				let selected = '';
+				/** The reader is pressing the button: it stays until the click. */
+				let pressing = false;
+				let release = 0;
+
+				/** The text the reader selected, when it is inside the article. */
+				function chosen() {
+					const selection = window.getSelection();
+					if (!selection || selection.rangeCount === 0) return '';
+					const range = selection.getRangeAt(0);
+					// The selection has to be inside the article, at both ends.
+					if (!main.contains(range.startContainer)) return '';
+					if (!main.contains(range.endContainer)) return '';
+					return selection.toString();
+				}
+
+				function update() {
+					// Between the press and the click the button stays: a
+					// browser that clears the selection on the press would
+					// otherwise take the button away before the click.
+					if (pressing) return;
+					const text = chosen();
+					if (text.trim() === '') {
+						button.hidden = true;
+						return;
+					}
+					selected = text;
+					button.hidden = false;
+				}
+
+				document.addEventListener('selectionchange', update);
+
+				// The selection stays where the reader put it.
+				button.addEventListener('mousedown', (event) => {
+					pressing = true;
+					event.preventDefault();
+				});
+				button.addEventListener('touchstart', () => {
+					pressing = true;
+				});
+				button.addEventListener('click', () => {
+					if (selected === '') return;
+					window.open(reportUrl(lang, page, selected), '_blank', 'noopener');
+					pressing = false;
+					window.clearTimeout(release);
+				});
+				document.addEventListener('pointerup', () => {
+					// The click comes after the release; the button stays
+					// until it comes.
+					window.clearTimeout(release);
+					release = window.setTimeout(() => {
+						pressing = false;
+						update();
+					}, 100);
+				});
+				document.addEventListener('pointercancel', () => {
+					pressing = false;
+					window.clearTimeout(release);
+				});
+			})();
+		</script>
 	</body>
 </html>
