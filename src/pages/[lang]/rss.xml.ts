@@ -18,7 +18,7 @@ export const GET: APIRoute = async ({ params }) => {
 
 	return rss({
 		title: `${SITE_NAME} (${lang})`,
-		description: lang === 'zh' ? '给刚认识 AI 和 agent 的人的百科全书。' : 'An encyclopedia of AI and agents for people who are new to them.',
+		description: lang === 'zh' ? '给想用好 agent、想更懂 agent 的人的百科全书。' : 'An encyclopedia of AI and agents for people who want to use agents better or know them better.',
 		site: new URL(languageHomePath(lang), SITE_URL).href,
 		items: entries.map((entry) => ({
 			title: entry.title,

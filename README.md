@@ -1,10 +1,10 @@
 # Agentera
 
-An encyclopedia of AI and agents for people who are new to them, in Chinese and English: https://agentera.link (opening soon).
+An encyclopedia of AI and agents for people who want to use agents better or know them better. In Chinese and English: https://agentera.link (opening soon).
 
 Three promises: we tried it ourselves, every entry links to its source, and every entry shows the day it was last checked.
 
-中文：给初学者的 AI 与 agent 百科。写到的都亲手试过，每篇都有出处，每篇都注明最后核对的日期。欢迎投稿，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+中文：给想用好 agent、想更懂 agent 的人的百科全书。写到的都亲手试过，每篇都有出处，每篇都注明最后核对的日期。欢迎投稿，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## Who makes it
 
