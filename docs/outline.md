@@ -11,7 +11,7 @@ State: idea, writing, checking, published. Order inside a group is reading order
 | 3 | basics | 上下文窗口：它为何聊着聊着就忘了 | published |
 | 4 | basics | token 与额度：你的钱花在哪里 | idea |
 | 5 | basics | 幻觉：它为何说得笃定却是错的 | idea |
-| 6 | basics | 它能动你的什么：文件、命令、账号 | idea |
+| 6 | basics | agent 能动你的什么：文件、命令、账号 | published |
 | 7 | start | 该先买哪一家的订阅 | idea |
 | 8 | start | 不写代码的人，能让 agent 做什么 | idea |
 | 9 | start | 装好第一个终端 agent（Windows、Mac、Linux） | idea |
