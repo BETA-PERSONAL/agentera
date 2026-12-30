@@ -1,6 +1,6 @@
 # Agentera
 
-An encyclopedia of AI and agents for people who want to use agents better or know them better. In Chinese and English: https://agentera.link (opening soon).
+An encyclopedia of AI and agents for people who want to use agents better or know them better. In Chinese and English: https://agentera.link.
 
 Three promises: we tried it ourselves, every entry links to its source, and every entry shows the day it was last checked.
 
