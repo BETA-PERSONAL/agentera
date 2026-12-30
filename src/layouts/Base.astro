@@ -2,6 +2,7 @@
 import '../styles/site.css';
 
 import {
+	GA_MEASUREMENT_ID,
 	ISSUE_NEW_URL,
 	LICENSE_URL,
 	REPO_URL,
@@ -47,6 +48,7 @@ const ui = UI[lang];
 const target = switchTo ?? { lang: other, path: languageHomePath(other) };
 
 const aboutPath = `/${lang}/about/`;
+const privacyPath = `/${lang}/privacy/`;
 const feedPath = `/${lang}/rss.xml`;
 // The title of the new issue carries the address of the page, so the reader
 // does not have to say which page is wrong.
@@ -87,7 +89,26 @@ const reportUrl = `${ISSUE_NEW_URL}?title=${encodeURIComponent(issueTitle)}`;
 			))
 		}
 	</head>
-	<body>
+	<body data-ga-id={GA_MEASUREMENT_ID || undefined}>
+		{
+			GA_MEASUREMENT_ID && (
+				<div class="ga-question" id="ga-question" hidden>
+					<p class="ga-question-text">
+						{ui.gaQuestion}
+						{' '}
+						<a href={privacyPath}>{ui.privacy}</a>
+					</p>
+					<div class="ga-question-actions">
+						<button type="button" class="ga-button" data-ga="allow">
+							{ui.gaAllow}
+						</button>
+						<button type="button" class="ga-button" data-ga="refuse">
+							{ui.gaRefuse}
+						</button>
+					</div>
+				</div>
+			)
+		}
 		<header class="site-header">
 			<a class="site-name" href={languageHomePath(lang)}>{SITE_NAME}</a>
 			<nav class="site-switch">
@@ -97,18 +118,218 @@ const reportUrl = `${ISSUE_NEW_URL}?title=${encodeURIComponent(issueTitle)}`;
 			</nav>
 		</header>
 
-		<main>
+		<main tabindex="-1">
 			<slot />
 		</main>
 
 		<footer class="site-footer">
 			<nav aria-label={ui.footerNav}>
 				<a href={aboutPath} lang={lang}>{ui.about}</a>
+				<a href={privacyPath} lang={lang}>{ui.privacy}</a>
 				<a href={feedPath}>{ui.rss}</a>
 				<a href={REPO_URL} rel="noopener">{ui.github}</a>
 				<a href={reportUrl}>{ui.reportMistake}</a>
 				<a href={LICENSE_URL} rel="license">{ui.license}</a>
 			</nav>
 		</footer>
+
+		{/*
+			The script of the consent. It is written only when the site has a
+			Google Analytics ID, and it is `is:inline` so that it runs where it
+			stands, at the end of the body, without a request of its own.
+
+			What it does, in the order the reader meets it:
+
+			- it reads the choice from `localStorage`. A browser that cannot
+			  keep it gets no Google Analytics at all: an answer that is
+			  forgotten is a "no";
+			- it shows the question when there is no choice, and the control of
+			  the privacy page when there is one;
+			- it asks for the Google script only after an "allow", and only
+			  when the browser kept the answer;
+			- it sets `ga-disable-<ID>` and deletes the `_ga` cookies whenever
+			  the answer is a "no" or is gone;
+			- it applies the choice again when the browser restores a page
+			  from its back/forward cache, and when another tab changes it.
+
+			https://developers.google.com/tag-platform/security/guides/privacy
+		*/}
+		{
+			GA_MEASUREMENT_ID && (
+				<script is:inline>
+					(function () {
+						'use strict';
+
+						var KEY = 'agentera:ga-consent';
+						var gaId = document.body.getAttribute('data-ga-id');
+						if (!gaId) return;
+
+						var store = null;
+						try {
+							window.localStorage.setItem(KEY + '-probe', '1');
+							window.localStorage.removeItem(KEY + '-probe');
+							store = window.localStorage;
+						} catch (error) {
+							store = null;
+						}
+
+						var question = document.getElementById('ga-question');
+						var control = document.getElementById('ga-control');
+						var choiceOut = document.getElementById('ga-choice');
+						var controlActions = document.getElementById('ga-control-actions');
+						var googleAsked = false;
+
+						function readChoice() {
+							if (!store) return null;
+							try {
+								var value = store.getItem(KEY);
+								return value === 'allow' || value === 'refuse' ? value : null;
+							} catch (error) {
+								return null;
+							}
+						}
+
+						function writeChoice(value) {
+							if (!store) return;
+							try {
+								if (value === null) store.removeItem(KEY);
+								else store.setItem(KEY, value);
+							} catch (error) {
+								// The browser will not keep it. The page still works.
+							}
+						}
+
+						function disableTag(disabled) {
+							window['ga-disable-' + gaId] = disabled === true;
+						}
+
+						function deleteCookies() {
+							var host = window.location.hostname;
+							var domains = ['', host];
+							var parts = host.split('.');
+							for (var i = 1; i < parts.length; i++) {
+								domains.push('.' + parts.slice(i).join('.'));
+							}
+							var names = [];
+							var cookies = document.cookie ? document.cookie.split(';') : [];
+							for (var j = 0; j < cookies.length; j++) {
+								var name = cookies[j].split('=')[0].trim();
+								if (name === '_ga' || name.indexOf('_ga_') === 0) names.push(name);
+							}
+							for (var n = 0; n < names.length; n++) {
+								for (var d = 0; d < domains.length; d++) {
+									document.cookie =
+										names[n] +
+										'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/' +
+										(domains[d] ? ';domain=' + domains[d] : '');
+								}
+							}
+						}
+
+						function loadGoogle() {
+							disableTag(false);
+							if (googleAsked) return;
+							googleAsked = true;
+							window.dataLayer = window.dataLayer || [];
+							window.gtag =
+								window.gtag ||
+								function () {
+									window.dataLayer.push(arguments);
+								};
+							window.gtag('js', new Date());
+							window.gtag('config', gaId);
+							var script = document.createElement('script');
+							script.async = true;
+							script.src =
+								'https://www.googletagmanager.com/gtag/js?id=' +
+								encodeURIComponent(gaId);
+							document.head.appendChild(script);
+						}
+
+						function moveFocus() {
+							if (question && !question.hidden) {
+								var button = question.querySelector('button');
+								if (button) {
+									button.focus();
+									return;
+								}
+							}
+							var main = document.querySelector('main');
+							if (main) main.focus();
+						}
+
+						function describeChoice(choice, cannotSave) {
+							if (!control || !choiceOut) return;
+							if (cannotSave) {
+								choiceOut.textContent = control.getAttribute('data-no-storage');
+								if (controlActions) controlActions.hidden = true;
+								control.hidden = false;
+								return;
+							}
+							if (controlActions) controlActions.hidden = false;
+							if (choice === 'allow') {
+								choiceOut.textContent = control.getAttribute('data-choice-allowed');
+							} else if (choice === 'refuse') {
+								choiceOut.textContent = control.getAttribute('data-choice-refused');
+							} else {
+								choiceOut.textContent = control.getAttribute('data-choice-none');
+							}
+							control.hidden = false;
+						}
+
+						function applyChoice(choice) {
+							if (!store) {
+								disableTag(true);
+								if (question) question.hidden = true;
+							} else if (choice === 'allow') {
+								loadGoogle();
+								if (question) question.hidden = true;
+							} else {
+								disableTag(true);
+								deleteCookies();
+								if (question) question.hidden = choice === 'refuse';
+							}
+							describeChoice(choice, !store);
+						}
+
+						function answer(value, button) {
+							writeChoice(value);
+							var stored = readChoice();
+							if (value === 'allow' && stored === 'allow') {
+								loadGoogle();
+								if (question) question.hidden = true;
+							} else {
+								disableTag(true);
+								deleteCookies();
+								if (question) question.hidden = value !== null;
+							}
+							describeChoice(stored, value === 'allow' && stored !== 'allow');
+							if (!button || button.closest('[hidden]')) moveFocus();
+						}
+
+						var buttons = document.querySelectorAll('[data-ga]');
+						for (var b = 0; b < buttons.length; b++) {
+							buttons[b].addEventListener('click', function (event) {
+								var button = event.currentTarget;
+								var action = button.getAttribute('data-ga');
+								if (action === 'allow') answer('allow', button);
+								else if (action === 'refuse') answer('refuse', button);
+								else if (action === 'withdraw') answer(null, button);
+							});
+						}
+
+						applyChoice(readChoice());
+
+						window.addEventListener('pageshow', function (event) {
+							if (event.persisted) applyChoice(readChoice());
+						});
+
+						window.addEventListener('storage', function (event) {
+							if (event.key === KEY || event.key === null) applyChoice(readChoice());
+						});
+					})();
+				</script>
+			)
+		}
 	</body>
 </html>

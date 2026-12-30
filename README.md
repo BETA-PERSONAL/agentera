@@ -18,6 +18,7 @@ Agents write the entries, and another agent checks each one against its sources 
 
 - `content/zh/`, `content/en/`: one Markdown file per entry, same file name in both languages
 - `content/about/`: the About page of each language. It repeats the text of this file and of [CONTRIBUTING.md](CONTRIBUTING.md), so whoever changes one changes the other.
+- `src/pages/[lang]/privacy.astro`: the privacy page of each language, and `src/lib/privacy.ts` its text. It says what the site collects, and — when the site has a Google Analytics ID — it carries the control that changes the reader's answer.
 - [docs/editorial.md](docs/editorial.md): how a topic is chosen, what an entry must contain, how it is checked
 - [docs/outline.md](docs/outline.md): candidate entries and their state
 
@@ -29,6 +30,7 @@ npm test            # the tests; they build the sample entries and check the sit
 npm run build       # the site, in dist/
 npm run dev         # the site, at http://localhost:4321/
 npm run screenshots # the pictures of the site, in docs/screenshots/
+npm run analytics-check # the browser check of the Google Analytics consent
 ```
 
 `npm run screenshots` reads the site in `dist/`, so run `npm run build` first —
@@ -37,10 +39,22 @@ without it the script stops. It needs a Chrome or Chromium on the machine
 longest line of every page, the sideways scrolling at 320px, the font of the
 code and the font the browser used.
 
-The site URL lives in one place, `src/config/site.ts`. An entry is a Markdown file in
-`content/zh/` or `content/en/`; its front matter is described in
-[docs/editorial.md](docs/editorial.md). A build refuses an entry that breaks the
-editorial rules, and names the file and the field to fix.
+`npm run analytics-check` builds the site with a Google Analytics ID that is
+not real, serves it under the name of the site on a loopback port, and drives
+a Chrome over it: it watches what the site asks for, before the reader answers
+and after. It needs a Chrome or Chromium too, and it blocks every Google host,
+so nothing leaves the machine.
+
+The site URL lives in one place, `src/config/site.ts`. The Google Analytics
+measurement ID lives there too: while it is empty the site asks nobody and
+loads no Google script, and the privacy page says that Google Analytics is not
+in use. When it is set, every page asks the reader once, in the language of
+the page, and the Google script is asked for only after the answer.
+
+An entry is a Markdown file in `content/zh/` or `content/en/`; its front
+matter is described in [docs/editorial.md](docs/editorial.md). A build refuses
+an entry that breaks the editorial rules, and names the file and the field to
+fix.
 
 Every pull request and every push to `master` runs the tests and the build
 (`.github/workflows/ci.yml`).

@@ -1,5 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -53,8 +60,16 @@ export interface BuildResult {
 /**
  * Build the site from a content directory, into its own output and cache
  * directories, so a test build never touches `content/` or `dist/`.
+ *
+ * The build never inherits a Google Analytics ID from the machine: the ID is
+ * empty unless the test asks for one, so the day the owner fills the
+ * constant in, the tests still build the site without Google Analytics.
  */
-export function buildSite(contentDir: string, outDir?: string): BuildResult {
+export function buildSite(
+	contentDir: string,
+	outDir?: string,
+	extraEnv: Record<string, string> = {},
+): BuildResult {
 	const target = outDir ?? mkdtempSync(path.join(tmpdir(), 'agentera-out-'));
 	const cacheDir = mkdtempSync(path.join(tmpdir(), 'agentera-cache-'));
 	const env = {
@@ -62,6 +77,8 @@ export function buildSite(contentDir: string, outDir?: string): BuildResult {
 		AGENTERA_CONTENT_DIR: contentDir,
 		AGENTERA_OUT_DIR: target,
 		AGENTERA_CACHE_DIR: cacheDir,
+		AGENTERA_GA_MEASUREMENT_ID: '',
+		...extraEnv,
 	};
 	try {
 		const stdout = execFileSync(ASTRO_BIN, ['build'], {
@@ -166,7 +183,10 @@ export function readThemeVariables(css: string): {
 	return { light: variables(blocks[0]), dark: variables(blocks[1]) };
 }
 
-/** Every page of a built site: the path of each `index.html`, from the root. */
+/**
+ * Every page of a built site: the path of each `index.html`, from the root,
+ * and the 404 page, which has a name of its own.
+ */
 export function listPages(outDir: string): string[] {
 	const pages: string[] = [];
 	const walk = (dir: string, prefix: string) => {
@@ -179,6 +199,9 @@ export function listPages(outDir: string): string[] {
 		}
 	};
 	walk(outDir, '');
+	if (existsSync(path.join(outDir, '404.html'))) {
+		pages.push('/404.html');
+	}
 	return pages.sort();
 }
 

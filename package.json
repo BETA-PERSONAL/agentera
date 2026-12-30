@@ -9,6 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "screenshots": "node scripts/screenshots.mjs",
+    "analytics-check": "node scripts/analytics-check.mjs",
     "test": "vitest run"
   },
   "dependencies": {

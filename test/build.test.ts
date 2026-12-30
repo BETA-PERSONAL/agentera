@@ -16,6 +16,7 @@ import {
 } from './helpers';
 
 let outDir = '';
+let gaOutDir = '';
 
 beforeAll(() => {
 	const build = buildSite(FIXTURE_CONTENT);
@@ -23,8 +24,22 @@ beforeAll(() => {
 	outDir = build.outDir;
 });
 
+function pageOf(dir: string, ...parts: string[]): string {
+	return readFileSync(path.join(dir, ...parts), 'utf8');
+}
+
 function page(...parts: string[]): string {
-	return readFileSync(path.join(outDir, ...parts), 'utf8');
+	return pageOf(outDir, ...parts);
+}
+
+/** The parts of the file name of a page of `listPages`. */
+function parts(file: string): string[] {
+	return file.split('/').filter(Boolean);
+}
+
+/** The language of a page, from its path. The front page and the 404 page are in Chinese. */
+function langOf(file: string): 'zh' | 'en' {
+	return file.startsWith('/en/') ? 'en' : 'zh';
 }
 
 /** A build of the fixtures with one entry broken by `mutate`. */
@@ -305,6 +320,104 @@ describe('the site', () => {
 			expect(html, file).not.toContain('googletagmanager');
 			expect(html, file).not.toContain('google-analytics');
 		}
+	});
+});
+
+describe('the privacy page', () => {
+	it('exists in both languages, and the sitemap knows them', () => {
+		expect(page('zh', 'privacy', 'index.html')).toContain('隐私说明');
+		expect(page('en', 'privacy', 'index.html')).toContain('Privacy');
+		const sitemap = page('sitemap-0.xml');
+		expect(sitemap).toContain('https://agentera.link/zh/privacy/');
+		expect(sitemap).toContain('https://agentera.link/en/privacy/');
+	});
+
+	it('is in the footer of every page, in the language of the page', () => {
+		for (const file of listPages(outDir)) {
+			const html = pageOf(outDir, ...parts(file));
+			expect(html, file).toContain(`href="/${langOf(file)}/privacy/"`);
+		}
+	});
+
+	it('says what the site collects, and that it asks for nothing', () => {
+		expect(page('zh', 'privacy', 'index.html')).toContain('Cloudflare Web Analytics');
+		expect(page('zh', 'privacy', 'index.html')).toContain('不设账号');
+		expect(page('en', 'privacy', 'index.html')).toContain('Cloudflare Web Analytics');
+		expect(page('en', 'privacy', 'index.html')).toContain('no accounts');
+	});
+});
+
+describe('the site without a Google Analytics ID', () => {
+	it('asks nothing, and loads nothing from Google', () => {
+		for (const file of listPages(outDir)) {
+			const html = pageOf(outDir, ...parts(file));
+			expect(html, file).not.toContain('googletagmanager');
+			expect(html, file).not.toContain('data-ga-id');
+			expect(html, file).not.toContain('id="ga-question"');
+			expect(html, file).not.toContain('data-ga=');
+		}
+	});
+
+	it('says on the privacy page that Google Analytics is not in use', () => {
+		expect(page('zh', 'privacy', 'index.html')).toContain('本站现在没有使用 Google Analytics。');
+		expect(page('en', 'privacy', 'index.html')).toContain(
+			'This site does not use Google Analytics.',
+		);
+	});
+
+	it('says nothing about a choice the site does not ask for', () => {
+		for (const file of ['zh', 'en']) {
+			const html = page(file, 'privacy', 'index.html');
+			expect(html, file).not.toContain('localStorage');
+			expect(html, file).not.toContain('id="ga-control"');
+		}
+		expect(page('zh', 'privacy', 'index.html')).not.toContain('你的选择');
+		expect(page('zh', 'privacy', 'index.html')).not.toContain('在哪里改');
+		expect(page('en', 'privacy', 'index.html')).not.toContain('Your choice');
+		expect(page('en', 'privacy', 'index.html')).not.toContain('Where to change it');
+	});
+});
+
+describe('the site with a Google Analytics ID', () => {
+	beforeAll(() => {
+		const build = buildSite(FIXTURE_CONTENT, undefined, {
+			AGENTERA_GA_MEASUREMENT_ID: 'G-TEST123456',
+		});
+		expect(build.ok, build.output).toBe(true);
+		gaOutDir = build.outDir;
+	});
+
+	it('asks on every page, in the language of the page', () => {
+		for (const file of listPages(gaOutDir)) {
+			const html = pageOf(gaOutDir, ...parts(file));
+			const words = langOf(file) === 'en' ? ['Allow', 'Refuse'] : ['允许', '拒绝'];
+			for (const word of words) {
+				expect(html, file).toContain(word);
+			}
+			expect(html, file).toContain(`href="/${langOf(file)}/privacy/"`);
+			// The question waits for the script: it ships hidden.
+			expect(html, file).toMatch(/id="ga-question"[^>]*hidden/);
+		}
+	});
+
+	it('never asks for the Google script from the HTML', () => {
+		for (const file of listPages(gaOutDir)) {
+			const html = pageOf(gaOutDir, ...parts(file));
+			// The script is asked for by the script, after the reader allows
+			// it. The HTML never carries a `src` of its own.
+			expect(html, file).not.toMatch(/<script[^>]+src=/);
+		}
+	});
+
+	it('offers the control on the privacy page, and says the permission', () => {
+		const zh = pageOf(gaOutDir, 'zh', 'privacy', 'index.html');
+		expect(zh).toContain('id="ga-control"');
+		expect(zh).toContain('只有在你允许之后才会加载');
+		expect(zh).toContain('localStorage');
+		const en = pageOf(gaOutDir, 'en', 'privacy', 'index.html');
+		expect(en).toContain('id="ga-control"');
+		expect(en).toContain('only after you allow it');
+		expect(en).toContain('localStorage');
 	});
 });
 

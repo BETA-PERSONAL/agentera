@@ -1,0 +1,80 @@
+---
+import Base from '../../layouts/Base.astro';
+import { GA_MEASUREMENT_ID } from '../../config/site';
+import { LANGS } from '../../lib/entries';
+import { UI } from '../../lib/labels';
+import { PRIVACY } from '../../lib/privacy';
+
+export function getStaticPaths() {
+	return LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as 'zh' | 'en';
+const other = lang === 'zh' ? 'en' : 'zh';
+
+const text = PRIVACY[lang];
+const ui = UI[lang];
+// Without an ID the site loads no Google script, so the page says so and
+// offers no choice: there is nothing to choose.
+const gaOn = GA_MEASUREMENT_ID !== '';
+---
+
+<Base
+	title={text.title}
+	description={text.description}
+	lang={lang}
+	path={`/${lang}/privacy/`}
+	alternates={[
+		{ lang, path: `/${lang}/privacy/` },
+		{ lang: other, path: `/${other}/privacy/` },
+	]}
+	feeds={[{ lang, path: `/${lang}/rss.xml` }]}
+	switchTo={{ lang: other, path: `/${other}/privacy/` }}
+>
+	<h1>{text.title}</h1>
+
+	<article>
+		<h2>{text.collectHeading}</h2>
+		<p>{text.cloudflare}</p>
+		<p>{gaOn ? text.googleOn : text.googleOff}</p>
+		<p>{text.noAccounts}</p>
+
+		{
+			gaOn && (
+				<>
+					<h2>{text.choiceHeading}</h2>
+					<p>{text.choiceStored}</p>
+
+					<h2>{text.changeHeading}</h2>
+					<p>{text.changeHow}</p>
+
+					<div
+						class="ga-control panel"
+						id="ga-control"
+						hidden
+						data-no-storage={ui.gaNoStorage}
+						data-choice-none={ui.gaChoiceNone}
+						data-choice-allowed={ui.gaChoiceAllowed}
+						data-choice-refused={ui.gaChoiceRefused}
+					>
+						<p class="ga-control-state">
+							<span class="ga-control-label">{ui.gaCurrentChoice}</span>
+							<span id="ga-choice" role="status" />
+						</p>
+						<div class="ga-control-actions" id="ga-control-actions">
+							<button type="button" class="ga-button" data-ga="allow">
+								{ui.gaAllow}
+							</button>
+							<button type="button" class="ga-button" data-ga="refuse">
+								{ui.gaRefuse}
+							</button>
+							<button type="button" class="ga-button" data-ga="withdraw">
+								{ui.gaWithdraw}
+							</button>
+						</div>
+					</div>
+				</>
+			)
+		}
+	</article>
+</Base>

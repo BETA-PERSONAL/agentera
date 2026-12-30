@@ -9,6 +9,12 @@ export const GROUPS = ['basics', 'start', 'daily', 'safety', 'many'] as const;
 
 export type Group = (typeof GROUPS)[number];
 
+/**
+ * The file names the pages of the site already use. An entry of one of these
+ * names would fight the page for the same address.
+ */
+export const RESERVED_SLUGS = ['about', 'privacy'] as const;
+
 export interface Source {
 	title: string;
 	author: string;
@@ -120,13 +126,15 @@ export function validateEntries(entries: EntryRecord[]): ValidationError[] {
 			}
 		}
 
-		// The About page of each language lives at `/<lang>/about/`; an entry
-		// of that name would fight it for the same address.
-		if (slugOf(entry.id) === 'about') {
+		// The About page of each language lives at `/<lang>/about/`, and the
+		// privacy page at `/<lang>/privacy/`; an entry of one of those names
+		// would fight the page for the same address.
+		const reserved = RESERVED_SLUGS.find((name) => slugOf(entry.id) === name);
+		if (reserved) {
 			errors.push({
 				file: entry.file,
 				field: 'file name',
-				message: 'an entry cannot be named "about"; the About page has that name',
+				message: `an entry cannot be named "${reserved}"; that name belongs to a page of the site`,
 			});
 		}
 	}
