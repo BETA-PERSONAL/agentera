@@ -298,6 +298,27 @@ pre {
 	overflow-x: auto;
 }
 
+/*
+ * A table wider than the page scrolls inside its own box, so the page itself
+ * never scrolls sideways.
+ */
+table {
+	display: block;
+	max-width: 100%;
+	overflow-x: auto;
+	border-collapse: collapse;
+	font-size: 0.9rem;
+	line-height: 1.5;
+}
+
+th,
+td {
+	padding: 0.4rem 0.6rem 0.4rem 0;
+	border-bottom: 1px solid var(--border);
+	text-align: left;
+	vertical-align: top;
+}
+
 img {
 	max-width: 100%;
 	height: auto;
