@@ -61,6 +61,17 @@ describe('the privacy page', () => {
 		expect(pageOf('/zh/privacy/index.html')).toContain('agentera:lang');
 		expect(pageOf('/en/privacy/index.html')).toContain('agentera:lang');
 	});
+
+	it('tells the reader that every link that changes the language keeps it', () => {
+		const zh = pageOf('/zh/privacy/index.html');
+		const en = pageOf('/en/privacy/index.html');
+		expect(zh).toContain('换语言的链接');
+		expect(en).toContain('link that changes the language');
+		// The choice is not the header link alone: the links of the front
+		// page and of the page that is not there keep it too.
+		expect(zh).not.toContain('页首');
+		expect(en).not.toContain('in the header');
+	});
 });
 
 describe('the site', () => {
