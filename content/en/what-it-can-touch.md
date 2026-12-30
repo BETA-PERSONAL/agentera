@@ -50,12 +50,12 @@ It has gone wrong before. One user reported that what looked like an `rm -rf` fr
 
 ## See for yourself
 
-These steps only read. They change nothing.
+The first three steps only read. They change nothing.
 
 1. Make an empty folder, start your agent in it, and ask: "Don't change anything. Read-only, list the files you can reach from here, the commands you can run, and the accounts that are logged in. For credentials, say only whether they exist; don't show any values."
 2. In the same terminal, run these yourself and compare: `git config user.name` (whose name git commits under), `gh auth status` (who the GitHub command line is logged in as) and `ssh-add -l` (which keys your SSH agent is holding).
 3. In Claude Code, type `/permissions` to see which rules allow or block what.
-4. Then act on the list. Log out of tools the agent has no need for. If a key file can be read by other accounts, make it readable by you alone. If you want to be asked before each step, switch to Manual mode: press Shift+Tab in Claude Code, or start it with `--permission-mode manual`.
+4. Then act on the list. Log out of tools the agent has no need for. If a key file can be read by other accounts, make it readable by you alone. If you want to be asked before edits and most commands, switch to Manual mode: press Shift+Tab in Claude Code, or start it with `--permission-mode manual`.
 
 ## What happened when we tried it
 

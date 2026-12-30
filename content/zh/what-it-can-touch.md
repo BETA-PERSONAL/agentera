@@ -50,12 +50,12 @@ related: [what-is-an-agent, check-done]
 
 ## 自己看一眼
 
-下面几步只读，什么都不改。
+前三步只读，什么都不改；第四步才动手。
 
 1. 新建一个空文件夹，在里面打开 agent，对它说：不要修改任何东西，只读地列出你从这里能碰到的文件、能运行的命令、已经登录的账号；凭据只说有没有，不要显示值。
 2. 在同一个终端里自己跑一遍，对照它的清单：`git config user.name`（git 用谁的名字提交）、`gh auth status`（GitHub 命令行登录了谁）、`ssh-add -l`（SSH 钥匙管家里有几把钥匙）。
 3. 在 Claude Code 里输入 `/permissions`，看看现在有哪些放行和禁止的规则。
-4. 看完清单再动手：它用不着的工具，就退出登录；别人也能读的密钥文件，改成只有你自己能读；想让它每一步都先问你，就切到 Manual 模式（在 Claude Code 里按 Shift+Tab，或者启动时加 `--permission-mode manual`）。
+4. 照着清单收拾：它用不着的工具，就退出登录；别人也能读的密钥文件，改成只有你自己能读；想让它改东西、跑命令之前先问你，就切到 Manual 模式（在 Claude Code 里按 Shift+Tab，或者启动时加 `--permission-mode manual`）。
 
 ## 我们试的
 
