@@ -71,6 +71,14 @@ The writer never approves the entry. A second agent, from another model family w
 
 A fact that cannot be confirmed is removed, not softened.
 
+### Monthly recheck
+
+Facts that change without notice. Once a month, open the source, update the entry and its `checked` date, or note that nothing changed.
+
+| Entry | What to recheck | Source |
+|---|---|---|
+| tokens-and-quota | Opus prices per MTok and the cache-read multiplier by model; the default cache lifetime per billing type; whether Anthropic now publishes how cache reads count against a subscription quota | Pricing page, Claude Code prompt-caching docs, the two Help Center articles in the entry |
+
 ## Privacy
 
 Our own examples come from real work. Remove names, addresses, host names, keys, employers' matters and anything about family. A person's name or words appear only with that person's consent.
