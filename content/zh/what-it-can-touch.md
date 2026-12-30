@@ -20,10 +20,6 @@ sources:
     author: Anthropic（Claude Code 文档）
     url: https://code.claude.com/docs/en/sandboxing
     archive: https://web.archive.org/web/20261228054732/https://code.claude.com/docs/en/sandboxing
-tried:
-  date: 2026-12-30
-  with: Claude Code 2.1.358，模型 Claude Opus 5.6
-  cost: 订阅内，没有单独计量
 checked: 2026-12-30
 related: [what-is-an-agent, check-done]
 ---

@@ -32,10 +32,6 @@ sources:
     author: Dan Mercede
     url: https://www.danmercede.com/guides/where-claude-code-usage-goes
     archive: https://web.archive.org/web/20261026071832/https://www.danmercede.com/guides/where-claude-code-usage-goes
-tried:
-  date: 2026-12-30
-  with: Claude Code 2.1.358; long sessions on Claude Opus 5.5, short sessions on Claude Opus 5.6
-  cost: about $0.40 at API list prices for the three short sessions run for this entry; the rest were sessions already running, which we only counted
 checked: 2026-12-30
 related: [context-window, what-is-an-agent]
 ---

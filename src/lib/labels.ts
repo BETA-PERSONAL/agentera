@@ -1,11 +1,6 @@
 import type { Lang } from './entries';
 
 export interface UiLabels {
-	tried: string;
-	triedDate: string;
-	triedWith: string;
-	triedCost: string;
-	triedOn: string;
 	checked: string;
 	sources: string;
 	sourceCount: (count: number) => string;
@@ -44,11 +39,6 @@ export interface UiLabels {
 /** The words the site says to the reader, in the language of the entry. */
 export const UI: Record<Lang, UiLabels> = {
 	zh: {
-		tried: '我们试过',
-		triedDate: '日期',
-		triedWith: '工具',
-		triedCost: '花费',
-		triedOn: '试过',
 		checked: '最后确认',
 		sources: '出处',
 		sourceCount: (count) => `${count} 个出处`,
@@ -56,7 +46,7 @@ export const UI: Record<Lang, UiLabels> = {
 		related: '相关条目',
 		otherLanguage: 'English',
 		intro:
-			'给想用好 agent、想更懂 agent 的人的百科全书。写到的都亲手试过，每篇都有出处，每篇都注明最后核对的日期。',
+			'给想用好 agent、想更懂 agent 的人的百科全书。每篇都有出处，每篇都注明最后核对的日期。',
 		homeTitle: '说得明白的 AI 与 agent 百科',
 		about: '关于本站',
 		rss: 'RSS 订阅',
@@ -75,11 +65,6 @@ export const UI: Record<Lang, UiLabels> = {
 		gaNoStorage: '这个浏览器不能保存你的选择，所以 Google Analytics 没有开启。',
 	},
 	en: {
-		tried: 'What we tried',
-		triedDate: 'Date',
-		triedWith: 'Tool',
-		triedCost: 'Cost',
-		triedOn: 'Tried',
 		checked: 'Last checked',
 		sources: 'Sources',
 		sourceCount: (count) => `${count} ${count === 1 ? 'source' : 'sources'}`,
@@ -87,7 +72,7 @@ export const UI: Record<Lang, UiLabels> = {
 		related: 'Related entries',
 		otherLanguage: '中文',
 		intro:
-			'An encyclopedia of AI and agents for people who want to use agents better or know them better. Every entry was tried first-hand, links to its source, and shows the day it was last checked.',
+			'An encyclopedia of AI and agents for people who want to use agents better or know them better. Every entry links to its source and shows the day it was last checked.',
 		homeTitle: 'AI and agents, explained plainly',
 		about: 'About',
 		rss: 'RSS feed',

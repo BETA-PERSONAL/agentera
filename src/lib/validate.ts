@@ -23,18 +23,11 @@ export interface Source {
 	paid?: boolean;
 }
 
-export interface Tried {
-	date: Date;
-	with: string;
-	cost: string;
-}
-
 export interface EntryData {
 	title?: string;
 	summary?: string;
 	group?: string;
 	sources?: Source[];
-	tried?: Tried;
 	checked?: Date;
 	related?: string[];
 	order?: number;

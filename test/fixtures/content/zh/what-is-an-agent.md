@@ -13,10 +13,6 @@ sources:
     url: https://example.com/sponsored
     archive: https://web.archive.org/web/20261201000000/https://example.com/sponsored
     paid: true
-tried:
-  date: 2026-12-29
-  with: Claude Code 2.1.353
-  cost: 订阅之内，没有单独计费
 checked: 2026-12-30
 related: [context-window, first-terminal-agent]
 ---

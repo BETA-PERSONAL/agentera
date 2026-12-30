@@ -8,10 +8,6 @@ sources:
     author: Anthropic
     url: https://code.claude.com/docs/en/quickstart
     archive: https://web.archive.org/web/20261223162111/https://code.claude.com/docs/en/quickstart
-tried:
-  date: 2026-12-29
-  with: Claude Code 2.1.353
-  cost: 订阅之内，没有单独计费
 checked: 2026-12-30
 related: [what-is-an-agent]
 ---

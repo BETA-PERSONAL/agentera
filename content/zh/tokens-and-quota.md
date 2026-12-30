@@ -32,10 +32,6 @@ sources:
     author: Dan Mercede
     url: https://www.danmercede.com/guides/where-claude-code-usage-goes
     archive: https://web.archive.org/web/20261026071832/https://www.danmercede.com/guides/where-claude-code-usage-goes
-tried:
-  date: 2026-12-30
-  with: Claude Code 2.1.358；长会话用 Claude Opus 5.5，短会话用 Claude Opus 5.6
-  cost: 为这篇新跑的三个短会话，按 API 标价约 0.4 美元；其余是本来就在跑的会话，只拿来数
 checked: 2026-12-30
 related: [context-window, what-is-an-agent]
 ---

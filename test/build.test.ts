@@ -58,10 +58,9 @@ describe('an entry page', () => {
 		expect(html()).toContain('聊天机器人答话，agent 做事');
 	});
 
-	it('shows what we tried, with the tool and the cost', () => {
-		expect(html()).toContain('我们试过');
-		expect(html()).toContain('Claude Code 2.1.353');
-		expect(html()).toContain('订阅之内，没有单独计费');
+	it.each(['zh', 'en'])('omits trial details on the %s entry page', (lang) => {
+		const entry = page(lang, 'what-is-an-agent', 'index.html');
+		expect(entry).not.toMatch(/我们试过|What we tried|试过:|Tried:/);
 	});
 
 	it('shows the date somebody last confirmed the entry', () => {
@@ -101,8 +100,8 @@ describe('an entry page', () => {
 		// elements of the layout itself. The stylesheet may sit inside the
 		// page or in a file of its own, so the test reads both.
 		const css = readStyles(outDir, 'zh', 'what-is-an-agent', 'index.html');
-		expect(css).toMatch(/\.panel\{/);
-		expect(css).not.toMatch(/\.panel\[data-astro-cid/);
+		expect(css).toMatch(/\.facts\{/);
+		expect(css).not.toMatch(/\.facts\[data-astro-cid/);
 	});
 
 	it('links the other language only when that entry exists', () => {
@@ -205,12 +204,10 @@ describe('the trust facts under the title', () => {
 		expect(html.indexOf('class="facts"')).toBeLessThan(html.indexOf('<article>'));
 	});
 
-	it('shows the checked date, the number of sources and what we tried', () => {
+	it('shows the checked date and the number of sources', () => {
 		const html = page('en', 'said-done', 'index.html');
 		expect(html).toContain('Last checked: 2026-12-30');
 		expect(html).toContain('<a href="#sources">1 source</a>');
-		expect(html).toContain('Tried: 2026-12-29');
-		expect(html).toContain('Claude Code 2.1.353');
 		expect(html).toContain('id="sources"');
 	});
 
@@ -493,6 +490,15 @@ describe('the feed of a language', () => {
 });
 
 describe('the build', () => {
+	it('rejects the retired tried field', () => {
+		const build = buildBroken((data) => {
+			data.tried = { date: new Date('2026-12-29'), with: 'Tool', cost: 'Free' };
+		});
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('what-is-an-agent.md');
+		expect(build.output).toContain('tried');
+	});
+
 	it('fails and names the file and the field when an entry has no sources', () => {
 		const build = buildBroken((data) => {
 			delete data.sources;

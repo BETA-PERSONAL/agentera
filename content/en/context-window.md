@@ -12,10 +12,6 @@ sources:
     author: Anthropic
     url: https://code.claude.com/docs/en/how-claude-code-works
     archive: https://web.archive.org/web/20261223162111/https://code.claude.com/docs/en/how-claude-code-works
-tried:
-  date: 2026-12-29
-  with: Claude Code 2.1.353, model Claude Opus 5.5
-  cost: part of a subscription; not metered on its own
 checked: 2026-12-30
 related: [what-is-an-agent, check-done, tokens-and-quota]
 ---
