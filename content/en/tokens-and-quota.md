@@ -40,11 +40,11 @@ checked: 2026-12-30
 related: [context-window, what-is-an-agent]
 ---
 
-The short answer: every step an agent takes sends the whole conversation, tool descriptions included, back to the model. In a long session, that re-reading is about 95% of the tokens. But it comes from a cache and is cheap, so counted in money it is only about 40%; the rest goes on writing to the cache and on the text the agent writes itself. A short session of a message or two is different: the biggest cost is the start, when the system prompt and tool descriptions are written to the cache. In ours that was 63% of the money, and re-reading was 6%.
+The short answer is that every step an agent takes sends the whole conversation, tool descriptions included, back to the model. In a long session, that re-reading is about 95% of the tokens. But it comes from a cache and is cheap, so counted in money it is only about 40%; the rest goes on writing to the cache and on the text the agent writes itself. A short session of a message or two is different. There, the biggest cost is the start, when the system prompt and tool descriptions are written to the cache. In ours that was 63% of the money, and re-reading was 6%.
 
 The prices below are Anthropic's API list prices, checked on 30 December 2026; Claude Opus 5.5 and 5.6 cost the same. A subscription such as Pro or Max is not billed this way, and how it counts against your quota is not published. The last section is about that.
 
-## Four kinds of token, four prices
+## Prices for the four kinds of token
 
 A token is the unit models count text in; the [context window](/en/context-window/) entry has more. Each call to the model is billed in four kinds, per million tokens:
 
@@ -62,7 +62,7 @@ The cache expires. According to the Claude Code docs, on a subscription within i
 ## When it matters
 
 - Your quota runs down faster than you expected.
-- A session has been open all day, you ask one small question, and the quota still drops: the agent re-read the whole day.
+- A session has been open all day, you ask one small question, and the quota still drops because the agent re-read the whole day.
 - You are deciding whether to use subagents, or whether to start a new session.
 
 ## Check your own
@@ -72,9 +72,9 @@ The cache expires. According to the Claude Code docs, on a subscription within i
 
 Then find your biggest kind and pick the matching step:
 
-- **Mostly cache reads:** when you switch to unrelated work, `/clear` or start a new session, so the old conversation stops being re-read at every step. Don't split one job into many tiny sessions, though: each new session starts by writing twenty-odd thousand tokens to the cache (our numbers are below).
-- **Mostly cache writes:** don't walk away mid-task for longer than the cache lasts, or the first message when you come back rewrites the whole conversation. Before you step away, `/compact`, which shrinks the conversation to a summary so there is less to rewrite. Do it before you leave, not when you come back: while the cache is warm, compacting reads the conversation from the cache; once the cache has expired, it processes the whole conversation again. If you won't carry on with that work, `/clear` when you return. And don't switch models with `/model` in the middle of a job: each model has its own cache, so the next request rewrites everything.
-- **Mostly output:** lower the effort with `/effort` for simple jobs. Thinking is billed as output, so this cuts output. Set it when you start a job: on many models, changing effort in mid-session also makes the next request rewrite the whole cache. Opus, Sonnet and Haiku 5.5 or later usually keep the cache on an API key or a subscription, with some exceptions.
+- **Mostly cache reads:** when you switch to unrelated work, `/clear` or start a new session, so the old conversation stops being re-read at every step. Don't split one job into many tiny sessions, though, because each new session starts by writing twenty-odd thousand tokens to the cache (our numbers are below).
+- **Mostly cache writes:** don't walk away mid-task for longer than the cache lasts, or the first message when you come back rewrites the whole conversation. Before you step away, `/compact`, which shrinks the conversation to a summary so there is less to rewrite. Do it before you leave, not when you come back. If the cache is still warm, compacting reads the conversation from it. If the cache has expired, compacting has to process the whole conversation again. If you won't carry on with that work, `/clear` when you return. And don't switch models with `/model` in the middle of a job: each model has its own cache, so the next request rewrites everything.
+- **Mostly output:** lower the effort with `/effort` for simple jobs. Thinking is billed as output, so this cuts output. Set it when you start a job, since on many models changing effort in mid-session also makes the next request rewrite the whole cache. Opus, Sonnet and Haiku 5.5 or later usually keep the cache on an API key or a subscription, with some exceptions.
 - **Subagents:** each one starts from nothing. It can't read the main conversation's cache, so its first step writes its own, and that cache lasts 5 minutes by default. A subagent pays off when it handles a lot of output you don't want in the main conversation, such as test runs or log files; otherwise that output would be re-read at every step of the main conversation. For a small lookup, don't send one.
 
 ## What we counted
@@ -92,9 +92,9 @@ How we counted: the log writes each model call as several lines, each carrying t
 
 Uncached input was close to zero in every row.
 
-Long session A came to about $56 at list prices, and re-reading was 43% of it. Cache writes were 39%, and 70% of the written tokens came from 21 calls, 2% of the calls. Each of those 21 came after more than five minutes of quiet: the cache had expired and the whole conversation was written again. On a 1-hour cache, 8 of the 21 gaps were short enough that nothing would have been rewritten; the price is that every cache write costs 60% more.
+Long session A came to about $56 at list prices, and re-reading was 43% of it. Cache writes were 39%, and 70% of the written tokens came from 21 calls, 2% of the calls. Each of those 21 came after more than five minutes of quiet, when the cache had expired and the whole conversation was written again. On a 1-hour cache, 8 of the 21 gaps were short enough that nothing would have been rewritten; the price is that every cache write costs 60% more.
 
-In the short sessions the money goes on the start. A new session's first step writes the system prompt, the tool descriptions and the project instructions to the cache, which for us was 24,000 to 28,000 tokens. Each short session came to $0.11 to $0.40 at list prices. Two of them were started right after the previous one with an identical opening, and their first step read 13,000 tokens from the cache.
+In the short sessions the biggest cost is the start. A new session's first step writes the system prompt, the tool descriptions and the project instructions to the cache, which for us was 24,000 to 28,000 tokens. Each short session came to $0.11 to $0.40 at list prices. Two of them were started right after the previous one with an identical opening, and their first step read 13,000 tokens from the cache.
 
 Subagents were 12% of the total at list prices. Seven of the eight read nothing from the cache on their first step and wrote 12,000 to 29,000 tokens each.
 
