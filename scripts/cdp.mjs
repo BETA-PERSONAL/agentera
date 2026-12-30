@@ -131,6 +131,14 @@ export async function launch(bin, extraArgs = []) {
 		{ stdio: ['ignore', 'pipe', 'pipe'] },
 	);
 
+	// A script that throws or is stopped never reaches its own cleanup, and
+	// Chrome does not end with its parent. A signal skips the exit handlers
+	// unless it is turned into an exit.
+	process.once('exit', () => chrome.kill());
+	for (const [signal, code] of [['SIGHUP', 129], ['SIGINT', 130], ['SIGTERM', 143]]) {
+		process.once(signal, () => process.exit(code));
+	}
+
 	const endpoint = await new Promise((resolve, reject) => {
 		let buffer = '';
 		chrome.stderr.on('data', (chunk) => {
