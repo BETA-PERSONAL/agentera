@@ -1,8 +1,7 @@
 ---
 title: 什么是 agent：和聊天机器人差在哪
 summary: 聊天机器人回答问题，agent 自己动手把事情做完。
-group: basics
-order: 1
+topic: understand
 sources:
   - title: Building effective agents
     author: Anthropic
@@ -14,6 +13,7 @@ sources:
     archive: https://web.archive.org/web/20261201000000/https://example.com/sponsored
     paid: true
 checked: 2026-12-30
+added: 2026-12-30
 related: [context-window, first-terminal-agent]
 ---
 

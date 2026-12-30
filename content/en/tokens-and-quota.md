@@ -1,8 +1,7 @@
 ---
 title: "Tokens and quota: where your money goes"
 summary: In a long session, about 95% of the tokens are the agent re-reading the whole conversation, yet only about 40% of the money. In a short session of a message or two, the biggest part is the start, written to the cache. How a subscription quota counts any of this is not published.
-group: basics
-order: 4
+topic: choose
 sources:
   - title: Pricing
     author: Anthropic (Claude API docs)
@@ -33,6 +32,7 @@ sources:
     url: https://www.danmercede.com/guides/where-claude-code-usage-goes
     archive: https://web.archive.org/web/20261026071832/https://www.danmercede.com/guides/where-claude-code-usage-goes
 checked: 2026-12-30
+added: 2026-12-30
 related: [context-window, what-is-an-agent]
 ---
 

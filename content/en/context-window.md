@@ -1,8 +1,7 @@
 ---
 title: "Context window: why it forgets halfway through a conversation"
 summary: A model can only see so much text at once; the longer the conversation, the more likely early details get summarised away, dropped or overlooked.
-group: basics
-order: 3
+topic: understand
 sources:
   - title: Context windows
     author: Anthropic
@@ -13,6 +12,7 @@ sources:
     url: https://code.claude.com/docs/en/how-claude-code-works
     archive: https://web.archive.org/web/20261223162111/https://code.claude.com/docs/en/how-claude-code-works
 checked: 2026-12-30
+added: 2026-12-30
 related: [what-is-an-agent, check-done, tokens-and-quota]
 ---
 

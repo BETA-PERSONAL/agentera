@@ -1,8 +1,7 @@
 ---
 title: 什么是 agent：和聊天机器人差在哪
 summary: 聊天机器人的做法是你问一句，它答一句；agent 会自己动手，看了结果再决定下一步，直到把事办完。
-group: basics
-order: 1
+topic: understand
 sources:
   - title: Building effective agents
     author: Erik S.、Barry Zhang（Anthropic）
@@ -13,6 +12,7 @@ sources:
     url: https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt
     archive: https://web.archive.org/web/20261030084628/https://help.openai.com/en/articles/9237897-chatgpt-search
 checked: 2026-12-30
+added: 2026-12-30
 related: [context-window, check-done]
 ---
 

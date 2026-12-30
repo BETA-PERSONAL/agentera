@@ -77,6 +77,8 @@ export function buildSite(
 		AGENTERA_CONTENT_DIR: contentDir,
 		// The picks of the test live beside the entries of the test.
 		AGENTERA_PICKS_DIR: path.join(contentDir, 'picks'),
+		// The topics of the test live beside the entries of the test.
+		AGENTERA_TOPICS_FILE: path.join(contentDir, 'topics.json'),
 		AGENTERA_OUT_DIR: target,
 		AGENTERA_CACHE_DIR: cacheDir,
 		AGENTERA_GA_MEASUREMENT_ID: '',
@@ -140,6 +142,37 @@ export function breakEntry(
 	const front = dumpYaml(data, { lineWidth: -1, noRefs: true }).trimEnd();
 	writeFileSync(file, `---\n${front}\n---\n\n${body}`);
 	return file;
+}
+
+/** One topic of the file of the topics, as a test changes it. */
+export interface TopicFile {
+	topics: { id: string; name: { zh: string; en: string }; start: string[] }[];
+}
+
+/**
+ * Change the file of the topics of a content directory.
+ *
+ * The topics live beside the entries of the content, in `topics.json`.
+ */
+export function breakTopics(
+	contentDir: string,
+	mutate: (topics: TopicFile) => void,
+): string {
+	const file = path.join(contentDir, 'topics.json');
+	const topics = JSON.parse(readFileSync(file, 'utf8')) as TopicFile;
+	mutate(topics);
+	writeFileSync(file, `${JSON.stringify(topics, null, 2)}\n`);
+	return file;
+}
+
+/** Write a pick with the given front matter into the picks of a content directory. */
+export function writePick(
+	contentDir: string,
+	lang: string,
+	slug: string,
+	data: Record<string, unknown>,
+): string {
+	return writeEntry(path.join(contentDir, 'picks'), lang, slug, data);
 }
 
 /** Change the raw text of one entry in a content directory. */

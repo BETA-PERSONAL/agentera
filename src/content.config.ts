@@ -19,10 +19,10 @@ const contentId = ({ entry }: { entry: string }): string => entry.replace(/\.md$
 /**
  * The editorial rules of `docs/editorial.md`, as a schema.
  *
- * `sources`, `checked`, `group` and `related` are typed but optional here, so
- * that the four refusals of the site all come from one validator
- * (`src/lib/validate.ts`) and carry one message format: the file and the
- * field that is wrong.
+ * `sources`, `checked`, `topic`, `added` and `related` are typed but
+ * optional here, so that the refusals of the site all come from one
+ * validator (`src/lib/validate.ts`) and carry one message format: the file
+ * and the field that is wrong.
  */
 const entries = defineCollection({
 	loader: glob({
@@ -35,7 +35,10 @@ const entries = defineCollection({
 	schema: z.object({
 		title: z.string(),
 		summary: z.string(),
-		group: z.string().optional(),
+		// The topic the entry belongs to. The topics themselves are read
+		// from the file of the topics, so the refusals about them all come
+		// from one validator (`src/lib/validate.ts`).
+		topic: z.string().optional(),
 		sources: z
 			.array(
 				z.object({
@@ -59,9 +62,12 @@ const entries = defineCollection({
 			.optional(),
 		// Reject retired metadata that Zod would otherwise silently discard.
 		tried: z.never().optional(),
+		group: z.never().optional(),
+		order: z.never().optional(),
 		checked: optionalDate,
 		related: z.array(z.string()).optional(),
-		order: z.number().int().optional(),
+		// The day the entry was added to the site.
+		added: optionalDate,
 	}),
 });
 
@@ -93,6 +99,13 @@ const picks = defineCollection({
 		// The month the work was published. A full date is left to the
 		// validator too, so that it can name the file and the field.
 		published: z.union([z.string(), z.date()]).optional(),
+		// The topic the pick belongs to, the reader it is written for and
+		// the kind of work it names.
+		topic: z.string().optional(),
+		level: z.string().optional(),
+		kind: z.string().optional(),
+		// The day the pick was added to the site.
+		added: optionalDate,
 		worth: z.string().optional(),
 		watch: z.string().optional(),
 		checked: optionalDate,

@@ -1,0 +1,96 @@
+---
+import Base from '../../../../../layouts/Base.astro';
+import TopicItems from '../../../../../components/TopicItems.astro';
+import { LANGS, getEntries, languageHomePath } from '../../../../../lib/entries';
+import { UI } from '../../../../../lib/labels';
+import { getPicks } from '../../../../../lib/picks';
+import {
+	getTopics,
+	itemsOfTopic,
+	ITEMS_PER_PAGE,
+	topicPagePath,
+	topicPath,
+} from '../../../../../lib/topics';
+// The styles of a pick, as a file of their own. A topic that shows no pick
+// does not ask for them.
+import picksCss from '../../../../../styles/picks.css?url';
+
+export async function getStaticPaths() {
+	const topics = getTopics();
+	const entries = await getEntries();
+	const picks = await getPicks();
+
+	const paths = [];
+	for (const lang of LANGS) {
+		for (const topic of topics) {
+			const items = itemsOfTopic(topic, lang, entries, picks);
+			const pages = Math.ceil(items.length / ITEMS_PER_PAGE);
+			// The first list page is the topic page itself.
+			for (let page = 2; page <= pages; page += 1) {
+				paths.push({ params: { lang, id: topic.id, n: String(page) } });
+			}
+		}
+	}
+	return paths;
+}
+
+const lang = Astro.params.lang as 'zh' | 'en';
+const id = Astro.params.id as string;
+const page = Number(Astro.params.n);
+const other = lang === 'zh' ? 'en' : 'zh';
+
+const topic = getTopics().find((candidate) => candidate.id === id);
+if (!topic) {
+	throw new Error(`${id} is not a topic of this site`);
+}
+
+const entries = await getEntries();
+const picks = await getPicks();
+const items = itemsOfTopic(topic, lang, entries, picks);
+const shown = items.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+const last = Math.ceil(items.length / ITEMS_PER_PAGE);
+const previous = page > 2 ? topicPagePath(lang, id, page - 1) : topicPath(lang, id);
+const next = page < last ? topicPagePath(lang, id, page + 1) : undefined;
+
+// The language switch goes to the same topic in the other language, and to
+// the home of that language when the topic has nothing there.
+const switchTo =
+	itemsOfTopic(topic, other, entries, picks).length > 0
+		? { lang: other, path: topicPath(other, id) }
+		: { lang: other, path: languageHomePath(other) };
+
+const alternates = LANGS.filter(
+	(candidate) =>
+		candidate !== lang && itemsOfTopic(topic, candidate, entries, picks).length > 0,
+).map((candidate) => ({ lang: candidate, path: topicPath(candidate, id) }));
+
+const ui = UI[lang];
+---
+
+<Base
+	title={`${topic.name[lang]} · ${ui.pageOf(page)}`}
+	description={topic.description[lang]}
+	lang={lang}
+	path={topicPagePath(lang, id, page)}
+	alternates={alternates}
+	feeds={[{ lang, path: `/${lang}/rss.xml` }]}
+	switchTo={switchTo}
+>
+	{
+		shown.some((item) => item.section === 'pick') && (
+			<Fragment slot="head">
+				<link rel="stylesheet" href={picksCss} />
+			</Fragment>
+		)
+	}
+	<h1>{topic.name[lang]}</h1>
+	<p class="lede">{topic.description[lang]}</p>
+	<p class="meta">{ui.pageOf(page)}</p>
+
+	<TopicItems items={shown} lang={lang} />
+
+	<p class="meta">
+		<a href={previous}>{page > 2 ? ui.pageOf(page - 1) : topic.name[lang]}</a>
+		{next && <a href={next}>{ui.pageOf(page + 1)}</a>}
+	</p>
+</Base>

@@ -1,9 +1,14 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { SITE_NAME } from '../../config/site';
-import { GROUP_LABELS, LANGS, entryPath, getEntries, languageHomePath, sortEntries } from '../../lib/entries';
+import { LANGS, entryPath, getEntries, languageHomePath } from '../../lib/entries';
 import { UI } from '../../lib/labels';
-import { GROUPS } from '../../lib/validate';
+import { getPicks } from '../../lib/picks';
+import { getTopics, itemsOfTopic, topicPath } from '../../lib/topics';
+import { byAdded } from '../../lib/validate';
+
+/** How many of the latest additions the home page shows. */
+const LATEST = 10;
 
 export function getStaticPaths() {
 	return LANGS.map((lang) => ({ params: { lang } }));
@@ -12,11 +17,19 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as 'zh' | 'en';
 const other = lang === 'zh' ? 'en' : 'zh';
 
-const entries = sortEntries((await getEntries()).filter((entry) => entry.lang === lang));
-const groups = GROUPS.map((group) => ({
-	group,
-	entries: entries.filter((entry) => entry.group === group),
-})).filter((group) => group.entries.length > 0);
+const entries = await getEntries();
+const picks = await getPicks();
+
+// The topics that have something in this language, in the order of the file.
+const topics = getTopics().filter(
+	(topic) => itemsOfTopic(topic, lang, entries, picks).length > 0,
+);
+// The latest additions: the day we added a page, not the day we last
+// checked it.
+const latest = entries
+	.filter((entry) => entry.lang === lang)
+	.sort(byAdded)
+	.slice(0, LATEST);
 
 const ui = UI[lang];
 ---
@@ -36,11 +49,26 @@ const ui = UI[lang];
 	<h1>{SITE_NAME}</h1>
 	<p class="lede">{ui.intro}</p>
 	{
-		groups.map((group) => (
-			<section>
-				<h2>{GROUP_LABELS[lang][group.group]}</h2>
+		topics.length > 0 && (
+			<section id="topics">
+				<h2>{ui.topics}</h2>
 				<ul>
-					{group.entries.map((entry) => (
+					{topics.map((topic) => (
+						<li>
+							<a href={topicPath(lang, topic.id)}>{topic.name[lang]}</a>
+							<div class="meta">{topic.description[lang]}</div>
+						</li>
+					))}
+				</ul>
+			</section>
+		)
+	}
+	{
+		latest.length > 0 && (
+			<section id="latest">
+				<h2>{ui.latest}</h2>
+				<ul>
+					{latest.map((entry) => (
 						<li>
 							<a href={entryPath(entry.lang, entry.slug)}>{entry.title}</a>
 							<div class="meta">{entry.summary}</div>
@@ -48,6 +76,6 @@ const ui = UI[lang];
 					))}
 				</ul>
 			</section>
-		))
+		)
 	}
 </Base>

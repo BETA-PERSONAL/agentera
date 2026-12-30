@@ -4,18 +4,17 @@ import { CONTENT_DIR } from '../config/content';
 import {
 	fileFor,
 	formatErrors,
-	GROUPS,
 	langOf,
 	must,
 	slugOf,
 	validateEntries,
 	type EntryData,
 	type EntryRecord,
-	type Group,
 	type PickGroup,
 	type Source,
 } from './validate';
 import { getPickRecords } from './picks';
+import { getTopics, validateTopicPages } from './topics';
 import { typographic } from './typography';
 
 export const LANGS = ['zh', 'en'] as const;
@@ -30,13 +29,15 @@ export interface Entry {
 	file: string;
 	title: string;
 	summary: string;
-	group: Group;
+	/** The topic the entry belongs to. */
+	topic: string;
 	sources: Source[];
 	/** The works the entry recommends, in groups. */
 	picks: PickGroup[];
 	checked: Date;
 	related: string[];
-	order?: number;
+	/** The day the entry was added to the site. */
+	added: Date;
 }
 
 /** The path of an entry: `/zh/context-window/`. */
@@ -70,17 +71,27 @@ export async function getEntries(): Promise<Entry[]> {
 		data: entry.data as EntryData,
 	}));
 
+	// The topics are read here as well, so that an entry of an unknown
+	// topic, or a "start here" page that is not a page of its topic, stops
+	// the build with every other entry.
+	const topics = getTopics();
+	const topicIds = topics.map((topic) => topic.id);
+
 	// The picks are read here as well, so that an entry naming a pick that
 	// does not exist stops the build with every other entry.
-	const errors = validateEntries(records, await getPickRecords());
+	const errors = validateEntries(records, await getPickRecords(), topicIds);
 	if (errors.length > 0) {
 		throw new Error(formatErrors(errors));
+	}
+
+	const topicErrors = validateTopicPages(topics, records);
+	if (topicErrors.length > 0) {
+		throw new Error(formatErrors(topicErrors, 'topics'));
 	}
 
 	return collection.map((entry) => {
 		const data = entry.data as EntryData;
 		const file = fileFor(CONTENT_DIR, entry.id);
-		const group = must(data.group, file, 'frontmatter.group') as Group;
 		const sources: Source[] = data.sources ?? [];
 		return {
 			id: entry.id,
@@ -95,7 +106,7 @@ export async function getEntries(): Promise<Entry[]> {
 			// title of a source, the title in the feed.
 			title: typographic(must(data.title, file, 'frontmatter.title')),
 			summary: typographic(must(data.summary, file, 'frontmatter.summary')),
-			group,
+			topic: must(data.topic, file, 'frontmatter.topic'),
 			sources: sources.map((source) => ({
 				...source,
 				title: typographic(source.title),
@@ -103,22 +114,8 @@ export async function getEntries(): Promise<Entry[]> {
 			picks: data.picks ?? [],
 			checked: must(data.checked, file, 'frontmatter.checked'),
 			related: data.related ?? [],
-			order: data.order,
+			added: must(data.added, file, 'frontmatter.added'),
 		};
-	});
-}
-
-/** The entries of one language, in outline order: groups first, reading order inside a group. */
-export function sortEntries(entries: Entry[]): Entry[] {
-	return [...entries].sort((a, b) => {
-		const byGroup = GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group);
-		if (byGroup !== 0) return byGroup;
-		// `order` is the number of the entry in `docs/outline.md`. Entries
-		// without one come last, in file name order.
-		const byOrder =
-			(a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER);
-		if (byOrder !== 0) return byOrder;
-		return a.slug.localeCompare(b.slug);
 	});
 }
 
@@ -126,20 +123,3 @@ export function sortEntries(entries: Entry[]): Entry[] {
 export function counterpart(entry: Entry, entries: Entry[]): Entry | undefined {
 	return entries.find((other) => other.lang !== entry.lang && other.slug === entry.slug);
 }
-
-export const GROUP_LABELS: Record<Lang, Record<Group, string>> = {
-	zh: {
-		basics: '基础',
-		start: '起步',
-		daily: '日常',
-		safety: '安全',
-		many: '进阶',
-	},
-	en: {
-		basics: 'Basics',
-		start: 'Getting started',
-		daily: 'Everyday use',
-		safety: 'Safety',
-		many: 'Going further',
-	},
-};

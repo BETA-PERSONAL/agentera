@@ -66,8 +66,7 @@ An entry:
 ```yaml
 title: 上下文窗口：它为何聊着聊着就忘了
 summary: one sentence, shown in lists and search results
-group: basics        # basics | start | daily | safety | many
-order: 3             # the number of the entry in docs/outline.md; entries without one are listed last
+topic: understand    # one of the twelve topics of content/topics.json
 sources:             # at least one, unless the entry has picks
   - title: page title
     author: person or organisation
@@ -77,6 +76,7 @@ picks:               # the works the entry recommends, in groups
   - heading: the group of picks
     items: [file-name-of-a-pick]
 checked: 2026-12-30  # last day somebody confirmed that every fact still holds
+added: 2026-12-30    # the day the entry was added to the site
 related: [file-name]
 ```
 
@@ -91,9 +91,13 @@ url: https://...      # the work itself
 archive: https://web.archive.org/...
 language: en          # zh | en — the language of the work, not of the note
 published: 2026-12   # the month the work was published
+topic: understand    # one of the twelve topics of content/topics.json
+level: user          # anyone | user | coder — the reader the note is written for
+kind: guide          # explainer | guide | case | test | opinion | reference
 worth: why it is worth reading
 watch: what to watch out for
 checked: 2026-12-30  # last day somebody confirmed that every fact still holds
+added: 2026-12-30    # the day the pick was added to the site
 minutes: 18          # optional, how long the work takes to read
 translation:         # optional, a faithful translation of the work
   by: the translator
@@ -112,6 +116,22 @@ misses one, a pick whose language or month is written wrongly, an entry that
 names a pick that does not exist in its own language, the same pick twice in
 one entry, and an entry with neither sources nor picks. Every refusal names
 the file and the field.
+
+The build refuses, too:
+
+- a page or a pick of a topic that is not one of the twelve, a pick of a
+  `level` or a `kind` that is not one we know;
+- a page or a pick without the day it was added;
+- a page that names more than seven picks;
+- a topic that puts more than five pages in front, or a "start here" page
+  that is not a page of that topic;
+- the same address twice in one language;
+- an entry named `topic`, because the topic pages have that name.
+
+The topics themselves are written down in `content/topics.json`: the name of
+each topic in both languages, one line that says what it holds, and the
+pages it puts in front. The build reads that file, and a broken one stops
+the build.
 
 ## Links
 
