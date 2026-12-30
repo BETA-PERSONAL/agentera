@@ -26,11 +26,11 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { makeBuildTemp } from './build-temp.mjs';
 import { connect, findChrome, launch } from './cdp.mjs';
 import { contrastExpression, pressEnter, serve, tabTo } from './checks.mjs';
 
@@ -77,8 +77,8 @@ const COVER = `(() => {
 
 async function main() {
 	// The site, built with the ID.
-	const outDir = await mkdtemp(path.join(tmpdir(), 'agentera-ga-dist-'));
-	const cacheDir = await mkdtemp(path.join(tmpdir(), 'agentera-ga-cache-'));
+	const outDir = makeBuildTemp('agentera-ga-dist-');
+	const cacheDir = makeBuildTemp('agentera-ga-cache-');
 	execFileSync(ASTRO_BIN, ['build'], {
 		cwd: ROOT,
 		env: {
