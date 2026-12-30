@@ -67,7 +67,8 @@ The writer never approves the entry. A second agent, from another model family w
 
 - opens every source and confirms that it says what the entry says;
 - repeats the steps, or confirms the recorded output;
-- marks every number, price and version with its source or its test.
+- marks every number, price and version with its source or its test;
+- reads it once as a newcomer, for the reasoning only: each claim follows from the one before, and a number that would puzzle the reader comes with the fact that explains it.
 
 A fact that cannot be confirmed is removed, not softened.
 
