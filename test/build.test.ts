@@ -11,6 +11,7 @@ import {
 	contrastRatio,
 	copyFixtures,
 	listPages,
+	parseEntry,
 	readStyles,
 	readThemeVariables,
 	rewriteEntry,
@@ -309,8 +310,7 @@ describe('the build that refuses', () => {
 });
 
 describe('the published entries', () => {
-	// The site of the repository, not the fixtures: the picks are written in
-	// another issue, so the published entries are the ones without picks.
+	// The site of the repository, not the fixtures.
 	const published = path.join(PROJECT_ROOT, 'content');
 	let publishedOutDir = '';
 
@@ -320,18 +320,11 @@ describe('the published entries', () => {
 		publishedOutDir = build.outDir;
 	});
 
-	const entries = [
-		'check-done',
-		'context-window',
-		'tokens-and-quota',
-		'what-is-an-agent',
-		'what-it-can-touch',
-	];
+	const withoutPicks = ['check-done', 'context-window', 'tokens-and-quota', 'what-it-can-touch'];
 
-	it.each(entries)('keeps the HTML of the %s entry', (slug) => {
+	it.each(withoutPicks)('shows nothing of the picks on the %s entry', (slug) => {
 		for (const lang of ['zh', 'en']) {
 			const html = pageOf(publishedOutDir, lang, slug, 'index.html');
-			// No pick, no group of picks, nothing of the picks on the page.
 			expect(html).not.toContain('id="picks"');
 			expect(html).not.toContain('id="pick-');
 			expect(html).not.toContain('href="#picks"');
@@ -344,6 +337,19 @@ describe('the published entries', () => {
 			expect(facts).toContain('href="#sources"');
 			expect(facts).not.toContain('href="#picks"');
 		}
+	});
+
+	it.each(['zh', 'en'])('shows every pick of the what-is-an-agent entry in %s', (lang) => {
+		const html = pageOf(publishedOutDir, lang, 'what-is-an-agent', 'index.html');
+		const file = path.join(published, lang, 'what-is-an-agent.md');
+		const groups = parseEntry(readFileSync(file, 'utf8')).data.picks as { items: string[] }[];
+		const listed = groups.flatMap((group) => group.items);
+		expect(listed.length).toBeGreaterThan(0);
+		for (const pick of listed) {
+			expect(html).toContain(`id="pick-${pick}"`);
+		}
+		const facts = html.match(/<p class="facts">[\s\S]*?<\/p>/)?.[0] ?? '';
+		expect(facts).toContain('href="#picks"');
 	});
 });
 
@@ -456,13 +462,13 @@ describe('the about pages', () => {
 		const zh = page('zh', 'about', 'index.html');
 		expect(zh).toContain('三个承诺');
 		expect(zh).toContain('谁在写');
-		expect(zh).toContain('一篇条目怎么核对');
+		expect(zh).toContain('一页怎么核对');
 		expect(zh).toContain('怎么投稿');
 
 		const en = page('en', 'about', 'index.html');
 		expect(en).toContain('Three promises');
 		expect(en).toContain('Who makes it');
-		expect(en).toContain('How an entry is checked');
+		expect(en).toContain('How a page is checked');
 		expect(en).toContain('How to contribute');
 	});
 

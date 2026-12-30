@@ -38,7 +38,7 @@ It did not report "published" at that point. It opened the article's public addr
 
 So it set up a background check of the address every ten seconds. In less than a minute the page answered. Even then it didn't stop at seeing that the page loaded. It searched the page for each of the seven corrections the reviewer had asked for, found all seven, and only then reported the three addresses along with what it had seen on each.
 
-This encyclopedia works the same way. When the entry [What is an agent, and how is it different from a chatbot?](/en/what-is-an-agent/) was finished, another agent checked it line by line against its source and the work record, and found a sentence that had gone out of date: chat apps now search the web on their own, so it is no longer true that they "only answer". The writer fixed it. While adding a source for the fix, the writer also noticed that a phrase it had just added, "and run code", was not supported by that source, and took it out.
+This encyclopedia works the same way. When the first version of [What is an agent, and how is it different from a chatbot?](/en/what-is-an-agent/) was finished, another agent checked it line by line against its source and the work record, and found a sentence that had gone out of date: chat apps now search the web on their own, so it is no longer true that they "only answer". The writer fixed it. While adding a source for the fix, the writer also noticed that a phrase it had just added, "and run code", was not supported by that source, and took it out.
 
 ## Who it does not suit
 

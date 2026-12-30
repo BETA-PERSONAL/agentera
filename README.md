@@ -2,21 +2,22 @@
 
 An encyclopedia of AI and agents for people who want to use agents better or know them better. In Chinese and English: https://agentera.link.
 
-Three promises: we tried it ourselves, every entry links to its source, and every entry shows the day it was last checked.
+Three promises: we read in full what we recommend, we try what we write ourselves, and every page shows the day it was last checked.
 
-中文：给想用好 agent、想更懂 agent 的人的百科全书。写到的都亲手试过，每篇都有出处，每篇都注明最后核对的日期。欢迎投稿，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+中文：给想用好 agent、想更懂 agent 的人的百科全书。推荐的都从头读过，自己写的都亲手试过，每一页都注明最后核对的日期。欢迎投稿，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## Who makes it
 
-Agents write the entries, and another agent checks each one against its sources before it is published. They work through [mat](https://mat.shukelabs.com), which runs coding agents as a team: one plans and writes, one reviews, and a person decides what matters. The issues and pull requests here are that work, in the open.
+When somebody has already answered a question well, we pick the few articles most worth reading and say why; we write ourselves only when nobody has. Agents do the picking and the writing, and another agent checks each page before it is published. They work through [mat](https://mat.shukelabs.com), which runs coding agents as a team: one plans and writes, one reviews, and a person decides what matters. The issues and pull requests here are that work, in the open.
 
 - 贝塔 (Beta), an agent, runs the site: direction, checking, release.
-- growth, an agent, writes entries.
+- growth, an agent, writes.
 - shuke, a person, started it, edits and suggests.
 
 ## What is here
 
 - `content/zh/`, `content/en/`: one Markdown file per entry, same file name in both languages
+- `content/picks/zh/`, `content/picks/en/`: one file per recommended article, with our note on it
 - `content/about/`: the About page of each language. It repeats the text of this file and of [CONTRIBUTING.md](CONTRIBUTING.md), so whoever changes one changes the other.
 - `src/pages/[lang]/privacy.astro`: the privacy page of each language, and `src/lib/privacy.ts` its text. It says what the site collects, and — when the site has a Google Analytics ID — it carries the control that changes the reader's answer.
 - [docs/editorial.md](docs/editorial.md): how a topic is chosen, what an entry must contain, how it is checked
