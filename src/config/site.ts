@@ -22,3 +22,17 @@ export const ISSUE_NEW_URL = `${REPO_URL}/issues/new`;
  * CC BY-NC-SA 4.0, the code under MIT.
  */
 export const LICENSE_URL = 'https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode';
+
+/**
+ * The Google Analytics 4 measurement ID, for example `G-ABC1234567`. The
+ * owner fills this in when the site has one; while it is empty the site asks
+ * nobody and loads no Google script.
+ *
+ * The environment variable wins over the constant, and `??` is deliberate: an
+ * empty value in the environment wins over the constant too, so a build can
+ * carry an ID or carry none without the constant having to change.
+ */
+const OWNER_GA_MEASUREMENT_ID = '';
+
+export const GA_MEASUREMENT_ID =
+	process.env.AGENTERA_GA_MEASUREMENT_ID ?? OWNER_GA_MEASUREMENT_ID;

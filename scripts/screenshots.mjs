@@ -19,12 +19,12 @@
  *     node scripts/screenshots.mjs
  */
 
-import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { connect, findChrome, launch } from './cdp.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -45,122 +45,6 @@ const SHOTS = [
 ];
 /** The narrowest screen a phone has. */
 const NARROW = 320;
-
-function findChrome() {
-	const candidates = [
-		process.env.CHROME_PATH,
-		'google-chrome',
-		'chromium',
-		'chromium-browser',
-		'/usr/bin/google-chrome',
-		'/usr/bin/chromium',
-	].filter(Boolean);
-	for (const candidate of candidates) {
-		const found = spawnSync(candidate, ['--version'], { encoding: 'utf8' });
-		if (found.status === 0) {
-			return { bin: candidate, version: found.stdout.trim() };
-		}
-	}
-	throw new Error(
-		'no Chrome found: set CHROME_PATH to a Chrome or Chromium binary, or install one',
-	);
-}
-
-/** A small DevTools client: one WebSocket, requests in, events out. */
-async function connect(url) {
-	const ws = new WebSocket(url);
-	const pending = new Map();
-	const waiters = new Map();
-	let nextId = 1;
-
-	ws.addEventListener('message', (event) => {
-		const message = JSON.parse(event.data);
-		const waiting = message.id ? pending.get(message.id) : undefined;
-		if (!waiting) {
-			const set = waiters.get(message.method);
-			if (set) for (const waiter of [...set]) waiter(message);
-			return;
-		}
-		pending.delete(message.id);
-		if (message.error) {
-			waiting.reject(new Error(`${message.error.message}`));
-		} else {
-			waiting.resolve(message.result);
-		}
-	});
-
-	await new Promise((resolve, reject) => {
-		ws.addEventListener('open', resolve, { once: true });
-		ws.addEventListener('error', () => reject(new Error('the browser closed the connection')), {
-			once: true,
-		});
-	});
-
-	return {
-		send(method, params = {}, sessionId) {
-			const id = nextId++;
-			const message = { id, method, params };
-			if (sessionId) message.sessionId = sessionId;
-			ws.send(JSON.stringify(message));
-			return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-		},
-		waitFor(method, sessionId, timeout = 30_000) {
-			return new Promise((resolve, reject) => {
-				const timer = setTimeout(() => reject(new Error(`${method} timed out`)), timeout);
-				const waiter = (message) => {
-					if (message.sessionId !== sessionId) return;
-					clearTimeout(timer);
-					waiters.get(method)?.delete(waiter);
-					resolve(message.params);
-				};
-				if (!waiters.has(method)) waiters.set(method, new Set());
-				waiters.get(method).add(waiter);
-			});
-		},
-		close() {
-			ws.close();
-		},
-	};
-}
-
-/** Launch Chrome and wait for it to say where its DevTools endpoint is. */
-async function launch(bin) {
-	const profile = await mkdtemp(path.join(tmpdir(), 'agentera-chrome-'));
-	const chrome = spawn(
-		bin,
-		[
-			'--headless=new',
-			'--remote-debugging-port=0',
-			`--user-data-dir=${profile}`,
-			'--no-sandbox',
-			'--disable-gpu',
-			'--disable-dev-shm-usage',
-			'--hide-scrollbars',
-			// Grey antialiasing instead of the subpixel one: the pictures then
-			// hold far fewer colours, and a PNG of a text page stays small.
-			'--disable-lcd-text',
-			'--disable-font-subpixel-positioning',
-			'--force-color-profile=srgb',
-			'--no-first-run',
-			'--no-default-browser-check',
-			'about:blank',
-		],
-		{ stdio: ['ignore', 'pipe', 'pipe'] },
-	);
-
-	const endpoint = await new Promise((resolve, reject) => {
-		let buffer = '';
-		chrome.stderr.on('data', (chunk) => {
-			buffer += chunk.toString();
-			const found = /DevTools listening on (ws:\/\/\S+)/.exec(buffer);
-			if (found) resolve(found[1]);
-		});
-		chrome.on('exit', (code) => reject(new Error(`Chrome exited with ${code}`)));
-		setTimeout(() => reject(new Error('Chrome did not report a DevTools endpoint')), 30_000);
-	});
-
-	return { chrome, endpoint, profile };
-}
 
 /**
  * What the page measures, in the page itself.

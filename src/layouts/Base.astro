@@ -2,6 +2,7 @@
 import '../styles/site.css';
 
 import {
+	GA_MEASUREMENT_ID,
 	ISSUE_NEW_URL,
 	LICENSE_URL,
 	REPO_URL,
@@ -47,6 +48,7 @@ const ui = UI[lang];
 const target = switchTo ?? { lang: other, path: languageHomePath(other) };
 
 const aboutPath = `/${lang}/about/`;
+const privacyPath = `/${lang}/privacy/`;
 const feedPath = `/${lang}/rss.xml`;
 // The title of the new issue carries the address of the page, so the reader
 // does not have to say which page is wrong.
@@ -87,7 +89,26 @@ const reportUrl = `${ISSUE_NEW_URL}?title=${encodeURIComponent(issueTitle)}`;
 			))
 		}
 	</head>
-	<body>
+	<body data-ga-id={GA_MEASUREMENT_ID || undefined}>
+		{
+			GA_MEASUREMENT_ID && (
+				<div class="ga-question" id="ga-question" hidden>
+					<p class="ga-question-text">
+						{ui.gaQuestion}
+						{' '}
+						<a href={privacyPath}>{ui.privacy}</a>
+					</p>
+					<div class="ga-question-actions">
+						<button type="button" class="ga-button" data-ga="allow">
+							{ui.gaAllow}
+						</button>
+						<button type="button" class="ga-button" data-ga="refuse">
+							{ui.gaRefuse}
+						</button>
+					</div>
+				</div>
+			)
+		}
 		<header class="site-header">
 			<a class="site-name" href={languageHomePath(lang)}>{SITE_NAME}</a>
 			<nav class="site-switch">
@@ -97,18 +118,199 @@ const reportUrl = `${ISSUE_NEW_URL}?title=${encodeURIComponent(issueTitle)}`;
 			</nav>
 		</header>
 
-		<main>
+		<main tabindex="-1">
 			<slot />
 		</main>
 
 		<footer class="site-footer">
 			<nav aria-label={ui.footerNav}>
 				<a href={aboutPath} lang={lang}>{ui.about}</a>
+				<a href={privacyPath} lang={lang}>{ui.privacy}</a>
 				<a href={feedPath}>{ui.rss}</a>
 				<a href={REPO_URL} rel="noopener">{ui.github}</a>
 				<a href={reportUrl}>{ui.reportMistake}</a>
 				<a href={LICENSE_URL} rel="license">{ui.license}</a>
 			</nav>
 		</footer>
+
+		{
+			GA_MEASUREMENT_ID && (
+				<script is:inline>
+					(function () {
+						'use strict';
+
+						var KEY = 'agentera:ga-consent';
+						var gaId = document.body.getAttribute('data-ga-id');
+						if (!gaId) return;
+
+						// A browser that cannot keep the answer gets no Google
+						// Analytics: an answer that is forgotten is a "no".
+						var store = null;
+						try {
+							window.localStorage.setItem(KEY + '-probe', '1');
+							window.localStorage.removeItem(KEY + '-probe');
+							store = window.localStorage;
+						} catch (error) {
+							store = null;
+						}
+
+						var question = document.getElementById('ga-question');
+						var control = document.getElementById('ga-control');
+						var choiceOut = document.getElementById('ga-choice');
+						var controlActions = document.getElementById('ga-control-actions');
+
+						function readChoice() {
+							if (!store) return null;
+							try {
+								var value = store.getItem(KEY);
+								return value === 'allow' || value === 'refuse' ? value : null;
+							} catch (error) {
+								return null;
+							}
+						}
+
+						function writeChoice(value) {
+							if (!store) return;
+							try {
+								if (value === null) store.removeItem(KEY);
+								else store.setItem(KEY, value);
+							} catch (error) {
+								// The browser will not keep it. The page still works.
+							}
+						}
+
+						/**
+						 * The flag Google reads: while it is true the tag neither
+						 * sets a cookie nor sends data.
+						 * https://developers.google.com/tag-platform/security/guides/privacy
+						 */
+						function disableTag(disabled) {
+							window['ga-disable-' + gaId] = disabled === true;
+						}
+
+						/**
+						 * Delete the cookies the tag wrote: `_ga` and every
+						 * `_ga_*`, with no domain attribute, with the host, and
+						 * with every parent domain of the host. All of them
+						 * with the path `/`.
+						 */
+						function deleteCookies() {
+							var host = window.location.hostname;
+							var domains = ['', host];
+							var parts = host.split('.');
+							for (var i = 1; i < parts.length; i++) {
+								domains.push('.' + parts.slice(i).join('.'));
+							}
+							var names = [];
+							var cookies = document.cookie ? document.cookie.split(';') : [];
+							for (var j = 0; j < cookies.length; j++) {
+								var name = cookies[j].split('=')[0].trim();
+								if (name === '_ga' || name.indexOf('_ga_') === 0) names.push(name);
+							}
+							for (var n = 0; n < names.length; n++) {
+								for (var d = 0; d < domains.length; d++) {
+									document.cookie =
+										names[n] +
+										'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/' +
+										(domains[d] ? ';domain=' + domains[d] : '');
+								}
+							}
+						}
+
+						/** The Google script, asked for only after the permission. */
+						var googleAsked = false;
+						function loadGoogle() {
+							disableTag(false);
+							if (googleAsked) return;
+							googleAsked = true;
+							window.dataLayer = window.dataLayer || [];
+							window.gtag =
+								window.gtag ||
+								function () {
+									window.dataLayer.push(arguments);
+								};
+							window.gtag('js', new Date());
+							window.gtag('config', gaId);
+							var script = document.createElement('script');
+							script.async = true;
+							script.src =
+								'https://www.googletagmanager.com/gtag/js?id=' +
+								encodeURIComponent(gaId);
+							document.head.appendChild(script);
+						}
+
+						/** Where the focus goes when the pressed button is gone. */
+						function moveFocus() {
+							if (question && !question.hidden) {
+								var button = question.querySelector('button');
+								if (button) {
+									button.focus();
+									return;
+								}
+							}
+							var main = document.querySelector('main');
+							if (main) main.focus();
+						}
+
+						function describeChoice(choice) {
+							if (!control || !choiceOut) return;
+							if (!store) {
+								choiceOut.textContent = control.getAttribute('data-no-storage');
+								if (controlActions) controlActions.hidden = true;
+								control.hidden = false;
+								return;
+							}
+							if (controlActions) controlActions.hidden = false;
+							if (choice === 'allow') {
+								choiceOut.textContent = control.getAttribute('data-choice-allowed');
+							} else if (choice === 'refuse') {
+								choiceOut.textContent = control.getAttribute('data-choice-refused');
+							} else {
+								choiceOut.textContent = control.getAttribute('data-choice-none');
+							}
+							control.hidden = false;
+						}
+
+						function answer(value) {
+							writeChoice(value);
+							if (value === 'allow') {
+								loadGoogle();
+								if (question) question.hidden = true;
+							} else {
+								// A refusal and a withdrawal are the same thing to
+								// the tag: no cookie, no data.
+								disableTag(true);
+								deleteCookies();
+								if (question) question.hidden = value !== null;
+							}
+							describeChoice(readChoice());
+							moveFocus();
+						}
+
+						var buttons = document.querySelectorAll('[data-ga]');
+						for (var b = 0; b < buttons.length; b++) {
+							buttons[b].addEventListener('click', function (event) {
+								var action = event.currentTarget.getAttribute('data-ga');
+								if (action === 'allow') answer('allow');
+								else if (action === 'refuse') answer('refuse');
+								else if (action === 'withdraw') answer(null);
+							});
+						}
+
+						var choice = readChoice();
+						if (!store) {
+							disableTag(true);
+						} else if (choice === 'allow') {
+							loadGoogle();
+						} else if (choice === 'refuse') {
+							disableTag(true);
+						} else if (question) {
+							question.hidden = false;
+						}
+						describeChoice(choice);
+					})();
+				</script>
+			)
+		}
 	</body>
 </html>

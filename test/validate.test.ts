@@ -114,4 +114,33 @@ describe('the editorial rules the site refuses to build without', () => {
 		expect(errors[0].field).toBe('file name');
 		expect(errors[0].message).toContain('about');
 	});
+
+	it('refuses an entry named "privacy", because the privacy page has that name', () => {
+		const entries = records();
+		entries.push({
+			id: 'zh/privacy',
+			file: path.join(FIXTURE_CONTENT, 'zh', 'privacy.md'),
+			data: {
+				title: '隐私说明',
+				summary: '隐私说明',
+				group: 'basics',
+				sources: [
+					{
+						title: 'A source',
+						author: 'A person',
+						url: 'https://example.com',
+						archive: 'https://web.archive.org/web/1/https://example.com',
+					},
+				],
+				checked: new Date(),
+			},
+		});
+
+		const errors = validateEntries(entries);
+
+		expect(errors).toHaveLength(1);
+		expect(errors[0].file).toContain('privacy.md');
+		expect(errors[0].field).toBe('file name');
+		expect(errors[0].message).toContain('privacy');
+	});
 });

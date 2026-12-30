@@ -186,6 +186,75 @@ a {
 	font-size: 0.9rem;
 }
 
+/*
+ * The question the site asks once, before it may load Google Analytics, and
+ * the control that changes the answer.
+ *
+ * The question ships with `hidden` and the script shows it, so a reader
+ * without JavaScript never sees buttons that cannot work. The rule that
+ * gives it a display is written for the state without `hidden`, so nothing
+ * here can make a hidden question visible.
+ */
+.ga-question {
+	max-width: var(--measure);
+	margin: 0 auto;
+	padding: 1rem var(--gutter);
+	background: var(--panel);
+	border-bottom: 1px solid var(--border);
+}
+
+.ga-question:not([hidden]) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.ga-question-text {
+	margin: 0;
+}
+
+.ga-question-actions,
+.ga-control-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+/*
+ * The answers weigh the same: the button that says "allow" looks exactly
+ * like the button that says "refuse", so neither of them is the one the site
+ * would rather have.
+ */
+.ga-button {
+	font: inherit;
+	color: var(--fg);
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 0.35rem 0.9rem;
+	cursor: pointer;
+}
+
+.ga-button:hover {
+	border-color: var(--fg);
+}
+
+.ga-button:focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 2px;
+}
+
+.ga-control-label {
+	color: var(--muted);
+}
+
+/* The focus moves here when the answer is given; it is not a tab stop. */
+main:focus {
+	outline: none;
+}
+
 .panel {
 	background: var(--panel);
 	border: 1px solid var(--border);
@@ -242,5 +311,10 @@ img {
 	.site-header,
 	.site-footer {
 		padding: 1.25rem 1.5rem;
+	}
+
+	/* The question lines up with the text of the page below it. */
+	.ga-question {
+		padding: 1rem 1.5rem;
 	}
 }

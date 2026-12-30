@@ -22,6 +22,24 @@ export interface UiLabels {
 	reportMistake: string;
 	license: string;
 	footerNav: string;
+	/** The link to the privacy page, in the footer and in the question. */
+	privacy: string;
+	/**
+	 * The question the site asks once, before it may load Google Analytics.
+	 * It is asked in the language of the page.
+	 */
+	gaQuestion: string;
+	/** The two answers. They weigh the same: neither is the better one. */
+	gaAllow: string;
+	gaRefuse: string;
+	/** What the control on the privacy page says. */
+	gaCurrentChoice: string;
+	gaChoiceNone: string;
+	gaChoiceAllowed: string;
+	gaChoiceRefused: string;
+	gaWithdraw: string;
+	/** What the control says when the browser cannot keep the choice. */
+	gaNoStorage: string;
 }
 
 /** The words the site says to the reader, in the language of the entry. */
@@ -47,6 +65,16 @@ export const UI: Record<Lang, UiLabels> = {
 		reportMistake: '报告错误',
 		license: '文字许可',
 		footerNav: '页脚',
+		privacy: '隐私说明',
+		gaQuestion: '本站想用 Google Analytics 统计访问量。它会写 cookie，允许吗？',
+		gaAllow: '允许',
+		gaRefuse: '拒绝',
+		gaCurrentChoice: '现在的选择：',
+		gaChoiceNone: '还没有选择',
+		gaChoiceAllowed: '已允许 Google Analytics',
+		gaChoiceRefused: '已拒绝',
+		gaWithdraw: '撤回允许',
+		gaNoStorage: '这个浏览器不能保存你的选择，所以 Google Analytics 没有开启。',
 	},
 	en: {
 		tried: 'What we tried',
@@ -69,5 +97,17 @@ export const UI: Record<Lang, UiLabels> = {
 		reportMistake: 'Report a mistake',
 		license: 'Text license',
 		footerNav: 'Footer',
+		privacy: 'Privacy',
+		gaQuestion:
+			'This site would like to use Google Analytics to count visits. It sets a cookie. Do you allow it?',
+		gaAllow: 'Allow',
+		gaRefuse: 'Refuse',
+		gaCurrentChoice: 'Your choice now: ',
+		gaChoiceNone: 'not chosen yet',
+		gaChoiceAllowed: 'Google Analytics is allowed',
+		gaChoiceRefused: 'refused',
+		gaWithdraw: 'Withdraw',
+		gaNoStorage:
+			'This browser cannot keep your choice, so Google Analytics stays off.',
 	},
 };
