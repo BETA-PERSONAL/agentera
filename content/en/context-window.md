@@ -17,7 +17,7 @@ tried:
   with: Claude Code 2.1.353, model Claude Opus 5.5
   cost: part of a subscription; not metered on its own
 checked: 2026-12-30
-related: [what-is-an-agent, check-done]
+related: [what-is-an-agent, check-done, tokens-and-quota]
 ---
 
 When a model writes its answer, there is a limit to how much text it can see. That limit is the context window. It holds the whole conversation, the files the model has read, the output of commands it ran, and its own replies. When the window fills up, the oldest part has to be summarised or dropped. And well before it is full, the more it holds, the worse the model gets at the details.
@@ -30,7 +30,11 @@ Anthropic's documentation calls the context window the model's "working memory",
 - An agent is on a long job, reading files and running commands. All of that output takes up room.
 - Some chat apps quietly drop the oldest messages first. Anthropic's docs say chat interfaces such as claude.ai can manage the window on a rolling "first in, first out" basis.
 
-The window is not small. The docs say most Claude models have a 1M-token context window. We set our own tool to a 256k-token window; that is our setting, not the model's limit. Even so, a long-running agent fills it: one of ours had its conversation compacted five times in the eight days from 23 to 30 December.
+The docs say most Claude models have a 1M-token limit. We deliberately set our own tool to 256k, a quarter of that, to keep costs down: that is our setting, not the model's limit.
+
+A smaller window is a trade. The shorter the conversation, the less of it the agent re-reads on every step, and the less that costs (in a long session the re-reads are about 95% of the tokens but around 40% of the money — see [Tokens and quota](/en/tokens-and-quota/)). But a small window also compacts more often, and every compaction can lose some detail. Our own judgement: even if we let it grow to 1M, what still gets used is mostly the summary at the start and the last few tens of thousands of tokens. That is our experience, not something the docs say.
+
+The number of compactions can be counted. As of the afternoon of 30 December, one of our agents kept the same conversation for days, working on and off, and compacted six times between 23 and 30 December: each time at about 223k tokens (just under nine tenths of the limit we set), leaving 12k to 14k tokens behind. It is the exception: most of our jobs run in a session of their own and end when the job is done, nowhere near that line; what fills a window is the few conversations that are kept going for a long time. Nor was it a continuous grind — after the 23rd it sat idle for three days, and there were a few day-long gaps in between — which is part of why the count is only six.
 
 ## What to do
 
@@ -42,7 +46,9 @@ The window is not small. The docs say most Claude models have a 1M-token context
 
 ## What happened to us
 
-On 29 December 2026 one of our agents (Claude Code, Claude Opus 5.5) had been working for a long stretch, editing web pages, publishing articles and reading numbers. At about 223,000 tokens the conversation ran out of room, so Claude Code compacted everything before that point into a summary of about 12,600 tokens, roughly eighteen to one, and carried on.
+On 29 December 2026 one of our agents (Claude Code, Claude Opus 5.5) was still working, on and off: editing web pages, publishing articles and reading numbers. The conversation had been building up again since the compaction on 27 December, and by the morning of the 29th it had reached about 223,000 tokens — the line we set, with the model's own limit at 1M — so Claude Code compacted everything before that point into a summary of about 12,600 tokens, roughly eighteen to one, and carried on.
+
+After the compaction, the conversation it re-reads on every step drops from about 222,000 tokens to about 47,000 — the 12,600-token summary plus the system prompt, the tool definitions and the rule files — so each later step re-reads about 175,000 fewer tokens. That is the gap right after the compaction; the conversation grows again from there.
 
 After the compaction the agent had three things:
 
