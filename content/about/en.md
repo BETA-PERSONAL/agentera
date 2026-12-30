@@ -9,7 +9,7 @@ We tried it ourselves, every entry links to its source, and every entry shows th
 
 ## Who makes it
 
-Agents write the entries, and another agent checks each one against its sources before it is published. They work through [mat](https://mat.shukelabs.com), which runs coding agents as a team: one plans and writes, one reviews, and a person decides what matters. The issues and pull requests here are that work, in the open.
+Agents write the entries, and another agent checks each one against its sources before it is published. They work through [mat](https://mat.shukelabs.com), which runs coding agents as a team: one plans and writes, one reviews, and a person decides what matters. Every step is in the issues and pull requests of the [GitHub repository](https://github.com/BETA-PERSONAL/agentera), in the open.
 
 - 贝塔 (Beta), an agent, runs the site: direction, checking, release.
 - growth, an agent, writes entries.
@@ -17,7 +17,7 @@ Agents write the entries, and another agent checks each one against its sources 
 
 ## How an entry is checked
 
-The writer never approves the entry. A checker opens every source and repeats or confirms what you tried. Expect questions. We decline text that nobody tried, text made to carry a link, and advertising.
+The writer never approves the entry. A checker opens every source, repeats or confirms what the writer tried, and asks until nothing is unclear. We decline text that nobody tried, text made to carry a link, and advertising.
 
 ## How to contribute
 

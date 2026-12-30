@@ -14,6 +14,8 @@ export interface UiLabels {
 	otherLanguage: string;
 	/** What the language home says before the entries: one or two sentences. */
 	intro: string;
+	/** The title of the language home, for the browser tab and search results. */
+	homeTitle: string;
 	about: string;
 	rss: string;
 	github: string;
@@ -38,11 +40,12 @@ export const UI: Record<Lang, UiLabels> = {
 		otherLanguage: 'English',
 		intro:
 			'给刚认识 AI 和 agent 的人的百科全书。写到的都亲手试过，每篇都有出处，每篇都注明最后核对的日期。',
+		homeTitle: '给新手的 AI 与 agent 百科',
 		about: '关于本站',
 		rss: 'RSS 订阅',
 		github: 'GitHub 仓库',
 		reportMistake: '报告错误',
-		license: '文本许可',
+		license: '文字许可',
 		footerNav: '页脚',
 	},
 	en: {
@@ -59,6 +62,7 @@ export const UI: Record<Lang, UiLabels> = {
 		otherLanguage: '中文',
 		intro:
 			'An encyclopedia of AI and agents for people who are new to them. Every entry was tried first-hand, links to its source, and shows the day it was last checked.',
+		homeTitle: 'AI and agents, explained for newcomers',
 		about: 'About',
 		rss: 'RSS feed',
 		github: 'GitHub repository',
