@@ -7,7 +7,6 @@ import {
 	readFileSync,
 	writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { dump as dumpYaml, load as parseYaml } from 'js-yaml';
@@ -57,6 +56,15 @@ export interface BuildResult {
 	output: string;
 }
 
+/** A new directory in the temporary directory of the run (test/temp.ts). */
+function makeTestTemp(prefix: string): string {
+	const root = process.env.AGENTERA_TEST_TEMP;
+	if (!root) {
+		throw new Error('AGENTERA_TEST_TEMP is not set: run the tests with vitest');
+	}
+	return mkdtempSync(path.join(root, prefix));
+}
+
 /**
  * Build the site from a content directory, into its own output and cache
  * directories, so a test build never touches `content/` or `dist/`.
@@ -70,8 +78,8 @@ export function buildSite(
 	outDir?: string,
 	extraEnv: Record<string, string> = {},
 ): BuildResult {
-	const target = outDir ?? mkdtempSync(path.join(tmpdir(), 'agentera-out-'));
-	const cacheDir = mkdtempSync(path.join(tmpdir(), 'agentera-cache-'));
+	const target = outDir ?? makeTestTemp('out-');
+	const cacheDir = makeTestTemp('cache-');
 	const env = {
 		...process.env,
 		AGENTERA_CONTENT_DIR: contentDir,
@@ -104,7 +112,7 @@ export function buildSite(
 
 /** A fresh copy of the fixture content, so a test can break one entry in it. */
 export function copyFixtures(): string {
-	const dir = mkdtempSync(path.join(tmpdir(), 'agentera-content-'));
+	const dir = makeTestTemp('content-');
 	copyTree(FIXTURE_CONTENT, dir);
 	return dir;
 }
