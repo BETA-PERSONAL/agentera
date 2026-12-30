@@ -389,3 +389,23 @@ describe('the build', () => {
 		expect(build.output).toContain('frontmatter.checked');
 	});
 });
+
+describe('what the host serves beside the pages', () => {
+	it('has its own page for an address that does not exist', () => {
+		const html = page('404.html');
+		expect(html).toContain('没有这一页');
+		expect(html).toContain('There is no page here.');
+		expect(page('sitemap-0.xml')).not.toContain('404');
+	});
+
+	it('names the sitemap in robots.txt, and the sitemap is there', () => {
+		const sitemap = /^Sitemap: https:\/\/agentera\.link\/(\S+)$/m.exec(page('robots.txt'));
+		expect(sitemap).not.toBeNull();
+		expect(page(sitemap![1])).toContain('<sitemapindex');
+	});
+
+	it('has the icon every page links to', () => {
+		expect(page('zh', 'index.html')).toContain('href="/favicon.svg"');
+		expect(page('favicon.svg')).toContain('<svg');
+	});
+});
