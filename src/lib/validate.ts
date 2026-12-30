@@ -233,11 +233,15 @@ export function validateEntries(
 		const { data } = entry;
 
 		const hasSources = data.sources !== undefined && data.sources.length > 0;
-		const hasPicks = data.picks !== undefined && data.picks.length > 0;
+		// A group with nothing in it recommends nothing, so it does not
+		// count as a pick of the entry.
+		const hasPicks = (data.picks ?? []).some((group) => group.items.length > 0);
 		if (!hasSources && !hasPicks) {
 			errors.push({
 				file: entry.file,
-				field: 'frontmatter.sources',
+				// The field that is empty: the groups of picks, if the entry
+				// names any, and the sources otherwise.
+				field: data.picks === undefined ? 'frontmatter.sources' : 'frontmatter.picks',
 				message: 'an entry needs at least one source or one pick',
 			});
 		}

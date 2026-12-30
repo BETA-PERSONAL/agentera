@@ -10,25 +10,38 @@ import {
 	type PickRecord,
 } from '../src/lib/validate';
 
-function record(lang: string, slug: string): EntryRecord {
-	const file = path.join(FIXTURE_CONTENT, lang, `${slug}.md`);
+/**
+ * One fixture file, read as the record the validator sees.
+ *
+ * The entries live in the fixture directory itself and the picks in the
+ * `picks` directory of the same, so the base directory says which kind of
+ * file is read and the type says what is expected of it.
+ */
+function record<R extends { id: string; file: string; data: unknown }>(
+	base: string,
+	lang: string,
+	slug: string,
+): R {
+	const file = path.join(base, lang, `${slug}.md`);
 	const { data } = readEntry(file);
-	return { id: `${lang}/${slug}`, file, data: data as EntryRecord['data'] };
+	return { id: `${lang}/${slug}`, file, data: data as R['data'] } as R;
+}
+
+function entryRecord(lang: string, slug: string): EntryRecord {
+	return record<EntryRecord>(FIXTURE_CONTENT, lang, slug);
 }
 
 function pickRecord(lang: string, slug: string): PickRecord {
-	const file = path.join(FIXTURE_CONTENT, 'picks', lang, `${slug}.md`);
-	const { data } = readEntry(file);
-	return { id: `${lang}/${slug}`, file, data: data as PickRecord['data'] };
+	return record<PickRecord>(path.join(FIXTURE_CONTENT, 'picks'), lang, slug);
 }
 
 function records(): EntryRecord[] {
 	return [
-		record('zh', 'what-is-an-agent'),
-		record('zh', 'context-window'),
-		record('zh', 'first-terminal-agent'),
-		record('en', 'what-is-an-agent'),
-		record('en', 'first-terminal-agent'),
+		entryRecord('zh', 'what-is-an-agent'),
+		entryRecord('zh', 'context-window'),
+		entryRecord('zh', 'first-terminal-agent'),
+		entryRecord('en', 'what-is-an-agent'),
+		entryRecord('en', 'first-terminal-agent'),
 	];
 }
 
@@ -65,6 +78,23 @@ describe('the editorial rules the site refuses to build without', () => {
 		const errors = validateEntries(entries, pickRecords());
 
 		expect(errors).toEqual([]);
+	});
+
+	it('refuses an entry whose groups of picks are all empty', () => {
+		const entries = records();
+		// A group with nothing in it recommends nothing, so the entry
+		// recommends nothing at all.
+		delete entries[0].data.sources;
+		entries[0].data.picks = [
+			{ heading: '先读这一篇', items: [] },
+			{ heading: '再读这些', items: [] },
+		];
+
+		const errors = validateEntries(entries, pickRecords());
+
+		expect(errors).toHaveLength(1);
+		expect(errors[0].file).toContain('what-is-an-agent.md');
+		expect(errors[0].field).toBe('frontmatter.picks');
 	});
 
 	it('refuses an entry that names a pick of another language', () => {

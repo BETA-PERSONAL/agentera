@@ -7,7 +7,6 @@ import {
 	FIXTURE_CONTENT,
 	PROJECT_ROOT,
 	breakEntry,
-	breakPick,
 	buildSite,
 	contrastRatio,
 	copyFixtures,
@@ -119,6 +118,14 @@ describe('an entry page', () => {
 describe('an entry with picks', () => {
 	const picked = (lang: string) => page(lang, 'picked', 'index.html');
 
+	/** The block of one pick on a page: the pick itself, nothing else. */
+	const pickOf = (html: string, slug: string): string => {
+		const start = html.indexOf(`id="pick-${slug}"`);
+		expect(start, `the page has no pick ${slug}`).toBeGreaterThan(-1);
+		const end = html.indexOf('</article>', start);
+		return html.slice(start, end === -1 ? undefined : end);
+	};
+
 	it.each(['zh', 'en'])('shows the picks before the body of the %s entry', (lang) => {
 		const html = picked(lang);
 		expect(html.indexOf('id="picks"')).toBeLessThan(html.indexOf('<article>'));
@@ -142,7 +149,6 @@ describe('an entry with picks', () => {
 	it('shows the title, the author, the language, the date and the archive of a pick', () => {
 		const html = picked('zh');
 		expect(html).toContain('怎样做一个能把活干完的 agent');
-		expect(html).toContain('https://example.com/first-article');
 		expect(html).toContain('A. Writer');
 		// The work is in English, the note is in Chinese.
 		expect(html).toContain('英文');
@@ -150,6 +156,31 @@ describe('an entry with picks', () => {
 		expect(html).toContain('2026-12-30');
 		expect(html).toContain(
 			'https://web.archive.org/web/20261201000000/https://example.com/first-article',
+		);
+	});
+
+	it.each([
+		['zh', '怎样做一个能把活干完的 agent'],
+		['en', 'How to build an agent that finishes the job'],
+	])('links the title of the %s pick to the work itself', (lang, title) => {
+		const html = pickOf(picked(lang), 'first-article');
+		// The address of the work is inside the address of its archive, so
+		// the link of the title has to be found by its own href: the whole
+		// page would answer for the address of the work even if the title
+		// were not a link at all.
+		expect(html).toContain(`<a href="https://example.com/first-article">${title}</a>`);
+		// The archive of the work is a link as well.
+		expect(html).toContain(
+			'href="https://web.archive.org/web/20261201000000/https://example.com/first-article"',
+		);
+	});
+
+	it('links the translation of a pick when the pick has one', () => {
+		const html = pickOf(picked('zh'), 'first-article');
+		expect(html).toContain('<a href="https://example.com/first-article-zh">译者甲</a>');
+		// The English note of the same work has no translation.
+		expect(pickOf(picked('en'), 'first-article')).not.toContain(
+			'href="https://example.com/first-article-zh"',
 		);
 	});
 
@@ -206,7 +237,7 @@ describe('an entry with picks', () => {
 describe('the build that refuses', () => {
 	it('refuses a pick without a field it cannot do without', () => {
 		const contentDir = copyFixtures();
-		breakPick(contentDir, 'zh', 'first-article', (data) => {
+		breakEntry(path.join(contentDir, 'picks'), 'zh', 'first-article', (data) => {
 			delete data.worth;
 		});
 
@@ -258,6 +289,22 @@ describe('the build that refuses', () => {
 		expect(build.ok).toBe(false);
 		expect(build.output).toContain('zh/picked.md');
 		expect(build.output).toContain('frontmatter.sources');
+	});
+
+	it('refuses an entry whose groups of picks are all empty', () => {
+		const contentDir = copyFixtures();
+		breakEntry(contentDir, 'zh', 'picked', (data) => {
+			data.picks = [
+				{ heading: '先读这一篇', items: [] },
+				{ heading: '再读这些', items: [] },
+			];
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('zh/picked.md');
+		expect(build.output).toContain('frontmatter.picks');
 	});
 });
 

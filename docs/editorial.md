@@ -80,8 +80,9 @@ checked: 2026-12-30  # last day somebody confirmed that every fact still holds
 related: [file-name]
 ```
 
-An entry needs at least one source or at least one pick. A pick of an entry is
-a file of `content/picks/<language>/<file-name>.md`:
+An entry needs at least one source or at least one pick. A group of picks
+with nothing in it recommends nothing, so it does not count as a pick of the
+entry. A pick of an entry is a file of `content/picks/<language>/<file-name>.md`:
 
 ```yaml
 title: the title of the work

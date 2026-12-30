@@ -121,7 +121,13 @@ function copyTree(from: string, to: string): void {
 	}
 }
 
-/** Change the front matter of one entry in a content directory. */
+/**
+ * Change the front matter of one entry of a content directory.
+ *
+ * The directory holds the entries of the site; the picks live in the
+ * `picks` directory of the same content, so a pick is broken with
+ * `breakEntry(path.join(contentDir, 'picks'), ...)`.
+ */
 export function breakEntry(
 	contentDir: string,
 	lang: string,
@@ -129,21 +135,6 @@ export function breakEntry(
 	mutate: (data: Record<string, unknown>) => void,
 ): string {
 	const file = path.join(contentDir, lang, `${slug}.md`);
-	const { data, body } = parseEntry(readFileSync(file, 'utf8'));
-	mutate(data);
-	const front = dumpYaml(data, { lineWidth: -1, noRefs: true }).trimEnd();
-	writeFileSync(file, `---\n${front}\n---\n\n${body}`);
-	return file;
-}
-
-/** Change the front matter of one pick in a content directory. */
-export function breakPick(
-	contentDir: string,
-	lang: string,
-	slug: string,
-	mutate: (data: Record<string, unknown>) => void,
-): string {
-	const file = path.join(contentDir, 'picks', lang, `${slug}.md`);
 	const { data, body } = parseEntry(readFileSync(file, 'utf8'));
 	mutate(data);
 	const front = dumpYaml(data, { lineWidth: -1, noRefs: true }).trimEnd();

@@ -65,7 +65,9 @@ export interface Pick {
  */
 function pickFiles(): string[] {
 	if (!existsSync(PICKS_DIR)) return [];
-	return readdirSync(PICKS_DIR, { recursive: true }).filter((file) => file.endsWith('.md'));
+	return readdirSync(PICKS_DIR, { recursive: true, encoding: 'utf8' }).filter((file) =>
+		file.endsWith('.md'),
+	);
 }
 
 /** The picks of the site, as the validator sees them. */
@@ -130,14 +132,17 @@ export interface ResolvedPickGroup {
  * The groups of an entry, with the picks they name.
  *
  * A pick is written for the reader of one language, so only the picks of the
- * language of the entry are looked at.
+ * language of the entry are looked at. A group that names no pick is left
+ * out: a heading with nothing under it tells the reader nothing.
  */
 export function picksOf(entry: Entry, picks: Pick[]): ResolvedPickGroup[] {
 	const ofLang = picks.filter((pick) => pick.lang === entry.lang);
-	return entry.picks.map((group) => ({
-		heading: group.heading,
-		items: group.items
-			.map((slug) => ofLang.find((pick) => pick.slug === slug))
-			.filter((pick) => pick !== undefined),
-	}));
+	return entry.picks
+		.map((group) => ({
+			heading: group.heading,
+			items: group.items
+				.map((slug) => ofLang.find((pick) => pick.slug === slug))
+				.filter((pick) => pick !== undefined),
+		}))
+		.filter((group) => group.items.length > 0);
 }
