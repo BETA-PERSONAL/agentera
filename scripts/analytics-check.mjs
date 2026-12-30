@@ -26,13 +26,13 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { createServer } from 'node:http';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { connect, findChrome, launch } from './cdp.mjs';
+import { contrastExpression, pressEnter, serve, tabTo } from './checks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ASTRO_BIN = path.join(ROOT, 'node_modules', '.bin', 'astro');
@@ -57,24 +57,6 @@ function isGoogle(url) {
 	);
 }
 
-const CONTRAST = `(() => {
-	const text = document.querySelector('.ga-question-text');
-	const question = document.querySelector('.ga-question');
-	const parse = (value) => value.match(/[\\d.]+/g).map(Number).slice(0, 3);
-	const luminance = (rgb) => {
-		const channels = rgb.map((channel) => {
-			const s = channel / 255;
-			return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-		});
-		return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-	};
-	const fg = luminance(parse(getComputedStyle(text).color));
-	const bg = luminance(parse(getComputedStyle(question).backgroundColor));
-	const lighter = Math.max(fg, bg);
-	const darker = Math.min(fg, bg);
-	return (lighter + 0.05) / (darker + 0.05);
-})()`;
-
 const COVER = `(() => {
 	const question = document.querySelector('.ga-question').getBoundingClientRect();
 	const blocks = [...document.querySelectorAll('main h1, main p, main li, header a, footer a')];
@@ -92,37 +74,6 @@ const COVER = `(() => {
 	const doc = document.documentElement;
 	return { overlapping, wide: doc.scrollWidth > doc.clientWidth };
 })()`;
-
-/** Serve a built site on a loopback port. */
-async function serve(dir) {
-	const server = createServer(async (request, response) => {
-		const url = new URL(request.url, 'http://localhost');
-		let file = path.join(dir, decodeURIComponent(url.pathname));
-		const info = await stat(file).catch(() => null);
-		if (!info || info.isDirectory()) file = path.join(file, 'index.html');
-		try {
-			const body = await readFile(file);
-			const type = file.endsWith('.html')
-				? 'text/html; charset=utf-8'
-				: file.endsWith('.css')
-					? 'text/css; charset=utf-8'
-					: file.endsWith('.js')
-						? 'text/javascript; charset=utf-8'
-						: file.endsWith('.xml')
-							? 'application/xml'
-							: file.endsWith('.svg')
-								? 'image/svg+xml'
-								: 'application/octet-stream';
-			response.writeHead(200, { 'content-type': type });
-			response.end(body);
-		} catch (error) {
-			response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-			response.end('not found');
-		}
-	});
-	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-	return { server, port: server.address().port };
-}
 
 async function main() {
 	// The site, built with the ID.
@@ -199,54 +150,6 @@ async function main() {
 		return false;
 	}
 
-	/** Press the tab key until the wanted element has the focus. */
-	async function tabTo(selector, presses = 12) {
-		await evaluate('document.body.focus()');
-		for (let i = 0; i < presses; i++) {
-			await send('Input.dispatchKeyEvent', {
-				type: 'rawKeyDown',
-				key: 'Tab',
-				code: 'Tab',
-				windowsVirtualKeyCode: 9,
-				nativeVirtualKeyCode: 9,
-			});
-			await send('Input.dispatchKeyEvent', {
-				type: 'keyUp',
-				key: 'Tab',
-				code: 'Tab',
-				windowsVirtualKeyCode: 9,
-				nativeVirtualKeyCode: 9,
-			});
-			const focused = await evaluate(
-				`document.activeElement ? document.activeElement.matches(${JSON.stringify(selector)}) : false`,
-			);
-			if (focused) return true;
-		}
-		return false;
-	}
-
-	/** Press enter on the element that has the focus. */
-	async function pressEnter() {
-		// `keyDown` with the text of the key: a raw key press moves the focus
-		// but does not press a button.
-		await send('Input.dispatchKeyEvent', {
-			type: 'keyDown',
-			key: 'Enter',
-			code: 'Enter',
-			windowsVirtualKeyCode: 13,
-			nativeVirtualKeyCode: 13,
-			text: '\r',
-			unmodifiedText: '\r',
-		});
-		await send('Input.dispatchKeyEvent', {
-			type: 'keyUp',
-			key: 'Enter',
-			code: 'Enter',
-			windowsVirtualKeyCode: 13,
-			nativeVirtualKeyCode: 13,
-		});
-	}
-
 	/** Forget everything: the cookies and the choice. */
 	async function forget() {
 		await send('Network.clearBrowserCookies');
@@ -303,9 +206,9 @@ async function main() {
 	check('the question is shown', visible === true);
 
 	// 2. The question can be answered with the keyboard alone.
-	const reached = await tabTo('.ga-question button[data-ga="allow"]');
+	const reached = await tabTo(send, evaluate, '.ga-question button[data-ga="allow"]', 12);
 	check('the answer can be reached with the keyboard', reached === true);
-	await pressEnter();
+	await pressEnter(send);
 	await new Promise((resolve) => setTimeout(resolve, 300));
 	const stored = await evaluate(`window.localStorage.getItem('agentera:ga-consent')`);
 	check('the answer is kept', stored === 'allow', `stored: ${stored}`);
@@ -433,8 +336,8 @@ async function main() {
 	// 5. A refusal, and the page after it.
 	await forget();
 	await open('/zh/');
-	await tabTo('.ga-question button[data-ga="refuse"]');
-	await pressEnter();
+	await tabTo(send, evaluate, '.ga-question button[data-ga="refuse"]', 12);
+	await pressEnter(send);
 	await new Promise((resolve) => setTimeout(resolve, 300));
 	const refused = await evaluate(`window.localStorage.getItem('agentera:ga-consent')`);
 	check('the refusal is kept', refused === 'refuse', `stored: ${refused}`);
@@ -470,7 +373,9 @@ async function main() {
 			features: [{ name: 'prefers-color-scheme', value: theme }],
 		});
 		await open('/zh/');
-		const contrast = await evaluate(CONTRAST);
+		const contrast = await evaluate(
+			contrastExpression('.ga-question-text', '.ga-question'),
+		);
 		check(
 			`the question reads in ${theme}`,
 			contrast >= 4.5,

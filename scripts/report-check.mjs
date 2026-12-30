@@ -17,8 +17,8 @@
  * - the button is pressed with a pointer, with a finger and with the
  *   keyboard, and the text stays selected while the keyboard does it;
  * - the page asks for nothing and stores nothing before the click;
- * - at 320px and 390px the button covers no text, the page does not scroll
- *   sideways, and the button reads in light and in dark.
+ * - at 320px and 390px the button covers no selected text, the page does not
+ *   scroll sideways, and the button reads in light and in dark.
  *
  * The site is served on a loopback port under the name of the site
  * (`agentera.link`, mapped to 127.0.0.1 by Chrome), and the new tab is
@@ -28,13 +28,13 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { createServer } from 'node:http';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { connect, findChrome, launch } from './cdp.mjs';
+import { contrastExpression, pressEnter, serve, tabTo } from './checks.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ASTRO_BIN = path.join(ROOT, 'node_modules', '.bin', 'astro');
@@ -123,23 +123,24 @@ const HELPERS = `
 	};
 `;
 
-/** The contrast of the button, as the browser paints it. */
-const CONTRAST = `(() => {
-	const button = document.getElementById('report-selection');
-	const parse = (value) => value.match(/[\\d.]+/g).map(Number).slice(0, 3);
-	const luminance = (rgb) => {
-		const channels = rgb.map((channel) => {
-			const s = channel / 255;
-			return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-		});
-		return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-	};
-	const fg = luminance(parse(getComputedStyle(button).color));
-	const bg = luminance(parse(getComputedStyle(button).backgroundColor));
-	const lighter = Math.max(fg, bg);
-	const darker = Math.min(fg, bg);
-	return (lighter + 0.05) / (darker + 0.05);
-})()`;
+/** The lines of the quotation in the body of an issue, with their marks. */
+function quotationLines(body, lang = 'zh') {
+	const lines = body.split('\n');
+	const head = lang === 'zh' ? '引文:' : 'Quotation:';
+	const foot = lang === 'zh' ? '哪里不对:' : 'What is wrong:';
+	const start = lines.indexOf(head);
+	const end = lines.indexOf(foot);
+	if (start === -1 || end === -1) return [];
+	// The empty line before the last heading is not part of the quotation.
+	return lines.slice(start + 1, end - 1);
+}
+
+/** The text of the quotation, without the marks. */
+function quotationText(body, lang = 'zh') {
+	return quotationLines(body, lang)
+		.map((line) => line.replace(/^> /, ''))
+		.join('\n');
+}
 
 /** The button, the selection, and whether the page scrolls sideways. */
 const GEOMETRY = `(() => {
@@ -158,37 +159,6 @@ const GEOMETRY = `(() => {
 		range: { top: range.top, bottom: range.bottom, left: range.left, right: range.right },
 	};
 })()`;
-
-/** Serve a built site on a loopback port. */
-async function serve(dir) {
-	const server = createServer(async (request, response) => {
-		const url = new URL(request.url, 'http://localhost');
-		let file = path.join(dir, decodeURIComponent(url.pathname));
-		const info = await stat(file).catch(() => null);
-		if (!info || info.isDirectory()) file = path.join(file, 'index.html');
-		try {
-			const body = await readFile(file);
-			const type = file.endsWith('.html')
-				? 'text/html; charset=utf-8'
-				: file.endsWith('.css')
-					? 'text/css; charset=utf-8'
-					: file.endsWith('.js')
-						? 'text/javascript; charset=utf-8'
-						: file.endsWith('.xml')
-							? 'application/xml'
-							: file.endsWith('.svg')
-								? 'image/svg+xml'
-								: 'application/octet-stream';
-			response.writeHead(200, { 'content-type': type });
-			response.end(body);
-		} catch (error) {
-			response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-			response.end('not found');
-		}
-	});
-	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-	return { server, port: server.address().port };
-}
 
 async function main() {
 	// The site, as it is published.
@@ -324,53 +294,6 @@ async function main() {
 		await new Promise((resolve) => setTimeout(resolve, 200));
 	}
 
-	/** Press the tab key until the wanted element has the focus. */
-	async function tabTo(selector, presses = 60) {
-		await evaluate('document.body.focus()');
-		for (let i = 0; i < presses; i++) {
-			await send('Input.dispatchKeyEvent', {
-				type: 'rawKeyDown',
-				key: 'Tab',
-				code: 'Tab',
-				windowsVirtualKeyCode: 9,
-				nativeVirtualKeyCode: 9,
-			});
-			await send('Input.dispatchKeyEvent', {
-				type: 'keyUp',
-				key: 'Tab',
-				code: 'Tab',
-				windowsVirtualKeyCode: 9,
-				nativeVirtualKeyCode: 9,
-			});
-			const focused = await evaluate(
-				`document.activeElement ? document.activeElement.matches(${JSON.stringify(selector)}) : false`,
-			);
-			if (focused) return true;
-		}
-		return false;
-	}
-
-	/** Press enter on the element that has the focus. */
-	async function pressEnter() {
-		await send('Input.dispatchKeyEvent', {
-			type: 'keyDown',
-			key: 'Enter',
-			code: 'Enter',
-			windowsVirtualKeyCode: 13,
-			nativeVirtualKeyCode: 13,
-			text: '\r',
-			unmodifiedText: '\r',
-		});
-		await send('Input.dispatchKeyEvent', {
-			type: 'keyUp',
-			key: 'Enter',
-			code: 'Enter',
-			windowsVirtualKeyCode: 13,
-			nativeVirtualKeyCode: 13,
-		});
-		await new Promise((resolve) => setTimeout(resolve, 200));
-	}
-
 	/** What the browser keeps, so nothing is compared with nothing. */
 	const storage = () =>
 		evaluate(`JSON.stringify({
@@ -393,16 +316,15 @@ async function main() {
 		check(`the button appears on ${pathname}`, (await shown()) === true, `selected: ${chosen}`);
 	}
 
-	// 2. And it stays away when the selection is not in the article.
+	// 2. And it stays away when the selection is not in the article: outside
+	// it, ending outside it, and starting outside it.
 	await open('/zh/what-is-an-agent/');
 	await select('footer', 0, 0, 0, 4);
 	check('a selection outside the article shows no button', (await shown()) === false);
-	await select('main', 0, 0, 0, 6);
-	const outside = await select('main', 0, 0, 0, 6);
-	await evaluate(
+
+	const ending = await evaluate(
 		`(() => {
-			const element = document.querySelector('footer');
-			const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+			const walker = document.createTreeWalker(document.querySelector('footer'), NodeFilter.SHOW_TEXT);
 			const nodes = [];
 			while (walker.nextNode()) nodes.push(walker.currentNode);
 			const range = document.createRange();
@@ -411,13 +333,36 @@ async function main() {
 			const selection = window.getSelection();
 			selection.removeAllRanges();
 			selection.addRange(range);
+			return selection.toString();
 		})()`,
 	);
 	await new Promise((resolve) => setTimeout(resolve, 100));
 	check(
 		'a selection that ends outside the article shows no button',
 		(await shown()) === false,
-		`selected: ${outside}`,
+		`selected: ${ending}`,
+	);
+
+	await open('/zh/what-is-an-agent/');
+	const starting = await evaluate(
+		`(() => {
+			const walker = document.createTreeWalker(document.querySelector('header'), NodeFilter.SHOW_TEXT);
+			const nodes = [];
+			while (walker.nextNode()) nodes.push(walker.currentNode);
+			const range = document.createRange();
+			range.setStart(nodes[0], 0);
+			range.setEnd(document.querySelector('main').firstChild, 0);
+			const selection = window.getSelection();
+			selection.removeAllRanges();
+			selection.addRange(range);
+			return selection.toString();
+		})()`,
+	);
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	check(
+		'a selection that starts outside the article shows no button',
+		(await shown()) === false,
+		`selected: ${starting}`,
 	);
 
 	// 3. A selection of white space only shows no button either.
@@ -436,7 +381,7 @@ async function main() {
 
 	// 5. The address the button opens.
 	await open('/zh/what-is-an-agent/');
-	await select('main article', 0, 0, 1, 12);
+	const chosen = await select('main article', 0, 0, 1, 12);
 	await pressPointer();
 	const issue = await opened();
 	check('the button opens an issue', issue !== null, issue ? issue.address : 'nothing opened');
@@ -450,13 +395,18 @@ async function main() {
 		(issue?.body ?? '').includes('页面: https://agentera.link/zh/what-is-an-agent/'),
 	);
 	check(
-		'the body carries the selected text as a quotation',
-		(issue?.body ?? '').includes('> '),
-		(issue?.body ?? '').split('\n')[3] ?? '',
-	);
-	check(
 		'the body asks what is wrong',
 		(issue?.body ?? '').includes('哪里不对:'),
+	);
+	check(
+		'the quotation is the text that was selected',
+		quotationText(issue?.body ?? '') === chosen,
+		`selected: ${chosen}`,
+	);
+	check(
+		'every line of the quotation starts with the mark',
+		quotationLines(issue?.body ?? '').every((line) => line.startsWith('> ')),
+		quotationLines(issue?.body ?? '').join(' | '),
 	);
 
 	// 6. Several lines, and the characters that would break an address.
@@ -467,12 +417,14 @@ async function main() {
 	await pressPointer();
 	const lines = await opened();
 	check(
+		'the quotation is the text that was selected, line by line',
+		quotationText(lines?.body ?? '') === several,
+		`selected: ${several}`,
+	);
+	check(
 		'every line of the quotation starts with the mark',
-		(lines?.body ?? '')
-			.split('\n')
-			.filter((line) => line.startsWith('> '))
-			.length >= 2,
-		lines?.body ?? '',
+		quotationLines(lines?.body ?? '').every((line) => line.startsWith('> ')),
+		quotationLines(lines?.body ?? '').join(' | '),
 	);
 
 	await open('/zh/what-is-an-agent/');
@@ -498,29 +450,30 @@ async function main() {
 	await select('main article p', 0, 0, 0, 400);
 	await pressPointer();
 	const cut = await opened();
-	const quotation = (cut?.body ?? '').split('\n')[3] ?? '';
+	const quotation = quotationLines(cut?.body ?? '')[0] ?? '';
 	check('a long selection is cut at 300 characters', quotation.length === 303, `${quotation.length}`);
 	check('and the cut ends with an ellipsis', quotation.endsWith('…'), quotation.slice(-4));
 
 	// 8. The keyboard.
 	await open('/zh/what-is-an-agent/');
 	await select('main article', 0, 0, 0, 6);
-	const reached = await tabTo('#report-selection');
+	const reached = await tabTo(send, evaluate, '#report-selection');
 	check('the keyboard reaches the button', reached === true);
 	const still = await evaluate('window.__agentera.selected()');
 	check('the text stays selected while the keyboard moves', still.length > 0, `${still}`);
-	await pressEnter();
+	await pressEnter(send);
 	const keyboard = await opened();
 	check('the keyboard opens the issue', keyboard !== null, keyboard ? keyboard.address : 'nothing');
 	check(
-		'and the issue carries the selected text',
-		(keyboard?.body ?? '').includes('> '),
+		'and the issue carries the text that was selected',
+		quotationText(keyboard?.body ?? '') === still,
+		`selected: ${still}`,
 	);
 
 	// 9. The button stays between the press and the click, for a browser that
 	// clears the selection when the reader presses it.
 	await open('/zh/what-is-an-agent/');
-	await select('main article', 0, 0, 0, 6);
+	const pressed = await select('main article', 0, 0, 0, 6);
 	const box = await buttonBox();
 	await send('Input.dispatchMouseEvent', {
 		type: 'mousePressed',
@@ -544,9 +497,37 @@ async function main() {
 	check('the button stays while it is pressed', stillThere === true);
 	check(
 		'and the press still opens the issue',
-		cleared !== null && (cleared.body ?? '').includes('> '),
+		cleared !== null && quotationText(cleared.body) === pressed,
 		cleared ? cleared.address : 'nothing opened',
 	);
+	check('and the button goes away after the click', (await shown()) === false);
+
+	// 9b. A press that is cancelled.
+	await open('/zh/what-is-an-agent/');
+	await select('main article', 0, 0, 0, 6);
+	const cancelBox = await buttonBox();
+	await send('Input.dispatchMouseEvent', {
+		type: 'mousePressed',
+		x: cancelBox.x,
+		y: cancelBox.y,
+		button: 'left',
+		clickCount: 1,
+	});
+	await evaluate('window.__agentera.clear()');
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	const duringPress = await shown();
+	await evaluate(`document.dispatchEvent(new PointerEvent('pointercancel'))`);
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	const afterCancel = await shown();
+	await send('Input.dispatchMouseEvent', {
+		type: 'mouseReleased',
+		x: cancelBox.x,
+		y: cancelBox.y,
+		button: 'left',
+		clickCount: 1,
+	});
+	check('the button stays while it is pressed', duringPress === true);
+	check('a cancelled press hides the button', afterCancel === false);
 
 	// 10. A finger.
 	await send('Emulation.setDeviceMetricsOverride', {
@@ -557,13 +538,14 @@ async function main() {
 	});
 	await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
 	await open('/zh/what-is-an-agent/');
-	await select('main article', 0, 0, 0, 6);
+	const tapped = await select('main article', 0, 0, 0, 6);
 	await tapTouch();
 	const touched = await opened();
 	check('a tap opens the issue', touched !== null, touched ? touched.address : 'nothing opened');
 	check(
-		'and it carries the selected text',
-		(touched?.body ?? '').includes('> '),
+		'and it carries the text that was selected',
+		quotationText(touched?.body ?? '') === tapped,
+		`selected: ${tapped}`,
 	);
 
 	// 11. The page asks for nothing, and stores nothing, before the click.
@@ -602,7 +584,7 @@ async function main() {
 		await select('main article p', 0, 0, 0, 6);
 		const geometry = await evaluate(GEOMETRY);
 		check(
-			`the button covers no text at ${width}px`,
+			`the button covers no selected text at ${width}px`,
 			geometry.touches === false,
 			`button ${JSON.stringify(geometry.button)}, text ${JSON.stringify(geometry.range)}`,
 		);
@@ -615,7 +597,9 @@ async function main() {
 			features: [{ name: 'prefers-color-scheme', value: theme }],
 		});
 		await open('/zh/what-is-an-agent/');
-		const contrast = await evaluate(CONTRAST);
+		const contrast = await evaluate(
+			contrastExpression('#report-selection', '#report-selection'),
+		);
 		check(
 			`the button reads in ${theme}`,
 			contrast >= 4.5,

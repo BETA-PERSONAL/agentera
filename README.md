@@ -50,7 +50,7 @@ so nothing leaves the machine.
 Chrome over it: it selects text in the pages and proves that the button that
 reports it appears, that it opens a GitHub issue with the address of the page
 and the selected text in it, that the page asks for nothing and stores nothing
-before the click, and that the button covers no text on a narrow phone.
+before the click, and that the button covers no selected text on a narrow phone.
 
 The site URL lives in one place, `src/config/site.ts`. The Google Analytics
 measurement ID lives there too: while it is empty the site asks nobody and

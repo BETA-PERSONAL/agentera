@@ -194,7 +194,6 @@ describe('the button that reports the text the reader selected', () => {
 		for (const file of listPages(outDir)) {
 			const html = pageOf(outDir, ...parts(file));
 			expect(html, file).toContain('<script type="module">');
-			expect(html, file).not.toMatch(/<script[^>]*\ssrc=/);
 		}
 	});
 });

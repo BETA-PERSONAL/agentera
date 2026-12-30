@@ -413,10 +413,13 @@ const issueUrl = reportUrl(lang, canonical);
 					pressing = true;
 				});
 				button.addEventListener('click', () => {
-					if (selected === '') return;
-					window.open(reportUrl(lang, page, selected), '_blank', 'noopener');
+					if (selected !== '') {
+						window.open(reportUrl(lang, page, selected), '_blank', 'noopener');
+					}
 					pressing = false;
 					window.clearTimeout(release);
+					// The selection may be gone by now: the button goes with it.
+					update();
 				});
 				document.addEventListener('pointerup', () => {
 					// The click comes after the release; the button stays
@@ -430,6 +433,7 @@ const issueUrl = reportUrl(lang, canonical);
 				document.addEventListener('pointercancel', () => {
 					pressing = false;
 					window.clearTimeout(release);
+					update();
 				});
 			})();
 		</script>
