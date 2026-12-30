@@ -8,10 +8,6 @@ sources:
     author: Anthropic
     url: https://platform.claude.com/docs/en/build-with-claude/context-windows
     archive: https://web.archive.org/web/20261227092711/https://platform.claude.com/docs/en/build-with-claude/context-windows
-tried:
-  date: 2026-12-29
-  with: Claude Code 2.1.353
-  cost: 订阅之内，没有单独计费
 checked: 2026-12-30
 related: [what-is-an-agent]
 ---

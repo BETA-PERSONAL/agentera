@@ -160,7 +160,7 @@ a {
 
 /*
  * The trust facts of an entry, under its title: the summary, set apart from
- * the body, and one line with the date, the sources and what we tried.
+ * the body, and one line with the last checked date and the source count.
  */
 .summary {
 	font-size: var(--size-lead);

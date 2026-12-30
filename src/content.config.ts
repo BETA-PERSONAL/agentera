@@ -4,16 +4,7 @@ import { z } from 'astro/zod';
 
 import { CONTENT_DIR } from './config/content';
 
-/**
- * A date as YAML reads it: `2026-12-30` is a date. A blank line is nothing
- * at all, not the first day of 1970.
- */
-const date = z.preprocess(
-	(value) => (value === null ? undefined : value),
-	z.date(),
-);
-
-/** The same, but a date that is not there is allowed: the validator reports it. */
+/** Leave missing or blank dates for the entry validator to report. */
 const optionalDate = z.preprocess(
 	(value) => (value === null ? undefined : value),
 	z.date().optional(),
@@ -50,13 +41,8 @@ const entries = defineCollection({
 				}),
 			)
 			.optional(),
-		tried: z
-			.object({
-				date,
-				with: z.string(),
-				cost: z.string(),
-			})
-			.optional(),
+		// Reject retired metadata that Zod would otherwise silently discard.
+		tried: z.never().optional(),
 		checked: optionalDate,
 		related: z.array(z.string()).optional(),
 		order: z.number().int().optional(),

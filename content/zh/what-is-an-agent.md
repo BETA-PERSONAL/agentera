@@ -12,10 +12,6 @@ sources:
     author: OpenAI Help Center
     url: https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt
     archive: https://web.archive.org/web/20261030084628/https://help.openai.com/en/articles/9237897-chatgpt-search
-tried:
-  date: 2026-12-29
-  with: Claude Code 2.1.353，模型 Claude Opus 5.5
-  cost: 订阅内，这一次没有单独计量
 checked: 2026-12-30
 related: [context-window, check-done]
 ---

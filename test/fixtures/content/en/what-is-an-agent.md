@@ -8,10 +8,6 @@ sources:
     author: Anthropic
     url: https://www.anthropic.com/engineering/building-effective-agents
     archive: https://web.archive.org/web/20261019054858/https://www.anthropic.com/engineering/building-effective-agents
-tried:
-  date: 2026-12-29
-  with: Claude Code 2.1.353
-  cost: part of a subscription, not metered on its own
 checked: 2026-12-30
 related: [first-terminal-agent]
 ---

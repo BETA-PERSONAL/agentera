@@ -11,7 +11,6 @@ import {
 	type EntryRecord,
 	type Group,
 	type Source,
-	type Tried,
 } from './validate';
 import { typographic } from './typography';
 
@@ -29,7 +28,6 @@ export interface Entry {
 	summary: string;
 	group: Group;
 	sources: Source[];
-	tried?: Tried;
 	checked: Date;
 	related: string[];
 	order?: number;
@@ -106,7 +104,6 @@ export async function getEntries(): Promise<Entry[]> {
 				...source,
 				title: typographic(source.title),
 			})),
-			tried: data.tried,
 			checked: must(data.checked, file, 'frontmatter.checked'),
 			related: data.related ?? [],
 			order: data.order,
