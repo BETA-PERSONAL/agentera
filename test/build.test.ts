@@ -196,8 +196,10 @@ describe('an entry with picks', () => {
 		const html = picked('zh');
 		expect(html).toContain('<a href="#picks">2 个推荐</a>');
 		expect(html).not.toContain('id="sources"');
+		// The facts line counts the picks and nothing else: there is no
+		// source to count, and no link to a section that is not there.
 		expect(html).not.toContain('个出处');
-		expect(html).not.toContain('0 ');
+		expect(html).not.toContain('href="#sources"');
 	});
 });
 
@@ -286,12 +288,14 @@ describe('the published entries', () => {
 			expect(html).not.toContain('id="picks"');
 			expect(html).not.toContain('id="pick-');
 			expect(html).not.toContain('href="#picks"');
-			// The facts line and the sources of the entry are the ones before
-			// the picks came.
+			// The facts line and the sources of the entry are the ones
+			// before the picks came.
 			expect(html).toContain('id="sources"');
 			expect(html).toContain('<a href="#sources">');
 			expect(html).not.toContain('个推荐');
-			expect(html).not.toContain('picks</a>');
+			const facts = html.match(/<p class="facts">[\s\S]*?<\/p>/)?.[0] ?? '';
+			expect(facts).toContain('href="#sources"');
+			expect(facts).not.toContain('href="#picks"');
 		}
 	});
 });
