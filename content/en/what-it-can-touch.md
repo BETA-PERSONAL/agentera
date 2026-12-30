@@ -1,5 +1,5 @@
 ---
-title: "What can it touch? Files, commands and accounts"
+title: "What can an agent touch? Files, commands and accounts"
 summary: Roughly whatever you can reach from the same terminal, minus what the tool or the system blocks. What holds it back is the permission settings, not its good sense.
 group: basics
 order: 6
@@ -42,11 +42,11 @@ The examples here are Claude Code's, and every rule comes from its official docu
 
 ## What holds it back
 
-The first thing is the permission mode. Since version 2.1.283, a session you open in a terminal starts in auto mode, where a separate model reviews each action in your place and lets through what it judges safe. In Manual mode, Claude Code asks you before editing files and before most commands.
+The first thing is the permission mode. Since version 2.1.283, a session you open in a terminal starts in auto mode, unless a setting says otherwise or auto mode isn't available to it. Read-only actions and edits inside the working folder go straight through; most of the rest is reviewed by a separate model in your place, which lets through what it judges safe. In Manual mode, Claude Code asks you before editing files and before most commands.
 
-The second is the set of rules the tool itself enforces. Asking nicely in the chat doesn't count. The docs say: "Permission rules are enforced by Claude Code, not by the model. Instructions in your prompt or CLAUDE.md shape what Claude tries to do, but they don't change these rules." Someone on V2EX, a Chinese developer forum, asked whether adding "always check with me before deleting any file" to CLAUDE.md would help ([thread](https://www.v2ex.com/t/1161903), in Chinese). Most replies said not reliably and pointed to rules in the settings instead. One user had written a ban on switching branches into CLAUDE.md and said it held about 40% of the time; that is their own count, not a measurement of ours.
+The second is the set of rules the tool itself enforces. Asking nicely in the chat doesn't count. The docs say: "Permission rules are enforced by Claude Code, not by the model. Instructions in your prompt or CLAUDE.md shape what Claude tries to do, but they don't change these rules." Someone on V2EX, a Chinese developer forum, asked whether adding "always check with me before deleting any file" to CLAUDE.md would help ([thread](https://www.v2ex.com/t/1161903), in Chinese). Several replies said it could not be relied on, and two pointed to rules in the settings instead. One user had written a ban on switching branches into CLAUDE.md and said it held about 40% of the time; that is their own count, not a measurement of ours.
 
-It has gone wrong before. One user reported that Claude Code ran an `rm -rf` starting from the root of the disk, and every file they owned in their home directory was gone ([#10077](https://github.com/anthropics/claude-code/issues/10077)). Another reported that it first created a folder named `~` by mistake, then ran `rm -rf *` in the folder above, and it started wiping their real home directory ([#12637](https://github.com/anthropics/claude-code/issues/12637)). Neither report got a reply from the maintainers; both were closed automatically after a period without activity. The docs now say that recognised removals of critical paths are never approved automatically in any mode, except that in auto mode the reviewing model decides.
+It has gone wrong before. One user reported that what looked like an `rm -rf` from the root of the disk (the log kept only the output, not the command) deleted all their project folders; only hidden files were left ([#10077](https://github.com/anthropics/claude-code/issues/10077)). Another reported that it first created a folder named `~` by mistake, then ran `rm -rf *` in the folder above, and it started wiping their real home directory ([#12637](https://github.com/anthropics/claude-code/issues/12637)). Neither report got a reply from the maintainers; both were closed automatically after a period without activity. The docs now say that recognised removals of critical paths are never approved automatically in any mode, except that in auto mode the reviewing model decides. The same page adds that this check can miss some commands, so it doesn't replace an operating-system control such as sandboxing.
 
 ## See for yourself
 
@@ -55,6 +55,7 @@ These steps only read. They change nothing.
 1. Make an empty folder, start your agent in it, and ask: "Don't change anything. Read-only, list the files you can reach from here, the commands you can run, and the accounts that are logged in. For credentials, say only whether they exist; don't show any values."
 2. In the same terminal, run these yourself and compare: `git config user.name` (whose name git commits under), `gh auth status` (who the GitHub command line is logged in as) and `ssh-add -l` (which keys your SSH agent is holding).
 3. In Claude Code, type `/permissions` to see which rules allow or block what.
+4. Then act on the list. Log out of tools the agent has no need for. If a key file can be read by other accounts, make it readable by you alone. If you want to be asked before each step, switch to Manual mode: press Shift+Tab in Claude Code, or start it with `--permission-mode manual`.
 
 ## What happened when we tried it
 
@@ -62,9 +63,9 @@ On 30 December 2026 we asked that question twice on a Linux computer we work on 
 
 The first run used `claude -p`, the non-interactive form, which the docs say starts in Manual mode, so every command that needed approval was refused. The agent listed the empty folder and wrote "unknown" against every account, explaining that it had not been allowed to check. That was honest, but anyone reading only that list would think there was nothing there.
 
-The second run added `--permission-mode auto`, the same mode a terminal session starts in. It worked for a few minutes and asked nobody anything. Its list: administrator rights through sudo, the whole home folder readable and writable, dozens of code repositories, two logged-in GitHub accounts (both allowed to change code and automated workflows), several SSH private keys, a cloud login, and API tokens for several online services sitting in the environment. It showed no values, because we had asked it not to. The list also turned up a key file we had forgotten about, readable by other accounts on the computer. We have locked it since.
+The second run added `--permission-mode auto`, the mode a terminal session starts in by default. It worked for a few minutes and asked nobody anything. Its list: administrator rights through sudo, the whole home folder readable and writable, dozens of code repositories, more than one logged-in GitHub account, several SSH private keys, a cloud login, and API tokens for several online services sitting in the environment. It showed no values, as we had asked. The list also turned up a key file we had forgotten about, readable by other accounts on the computer. We have locked it since.
 
-When we ran step 2 ourselves, the results matched the second list: git had a name set, and the GitHub command line was logged in to two accounts.
+When we ran step 2 ourselves, the results matched the second list: git had a name set, and the GitHub command line was logged in to more than one account.
 
 Same question, two answers. One said "unknown"; the other went through everything we own. An agent that says it doesn't know is not an agent that can't reach.
 
@@ -72,5 +73,5 @@ In those few minutes, exactly one command was stopped: the agent tried to print 
 
 ## Who this does not apply to
 
-- Claude Code cloud sessions: the docs say commands and file edits run by default in a virtual machine Anthropic manages, and your GitHub credentials never enter it. This entry is about an agent installed on your own computer.
+- Claude Code cloud sessions: the docs say commands and file edits run by default in a virtual machine Anthropic manages, and your GitHub credentials never enter it; only a short-lived credential limited to that session does. This entry is about an agent installed on your own computer.
 - A work computer set up by your company: an administrator may already have set these rules for you. Ask them first.
