@@ -13,13 +13,16 @@ export interface PrivacyText {
 	description: string;
 	/** What the site counts. */
 	collectHeading: string;
-	/** Cloudflare Web Analytics counts visits, and writes no cookie. */
+	/**
+	 * What Cloudflare Web Analytics records; it writes no cookie.
+	 * https://developers.cloudflare.com/web-analytics/data-metrics/dimensions/
+	 */
 	cloudflare: string;
 	/** Google Analytics, when the site has one: only after the permission. */
 	googleOn: string;
 	/** Google Analytics, when the site has none. */
 	googleOff: string;
-	/** No accounts, no forms, nothing to fill in. */
+	/** No accounts and no forms; what a reader writes goes to GitHub. */
 	noAccounts: string;
 	choiceHeading: string;
 	choiceStored: string;
@@ -33,35 +36,35 @@ export const PRIVACY: Record<Lang, PrivacyText> = {
 		description: '本站收集什么，不收集什么。',
 		collectHeading: '我们收集什么',
 		cloudflare:
-			'Cloudflare Web Analytics 只数访问次数，用的是 cookie 以外的办法，不写 cookie。它记的是页面被打开了几次，不记你是谁。',
+			'本站用 Cloudflare Web Analytics 统计访问，它不写 cookie。它记下打开的是哪一页、从哪个网站点进来、国家、浏览器、操作系统、设备类型和加载快慢，不记你是谁。',
 		googleOn:
-			'Google Analytics 只有在你允许之后才会加载。允许之前，本站不会向 Google 发任何一个请求。允许之后，Google 会写 cookie，用来记住这是同一台设备上的同一次访问。这些 cookie 叫 _ga，以及以 _ga_ 开头的那些。',
+			'Google Analytics 只有在你允许之后才会加载。允许之前，本站不会向 Google 发任何一个请求。允许之后，Google 会写 cookie，用来认出同一个浏览器。这些 cookie 的名字是 _ga，或以 _ga_ 开头。',
 		googleOff: '本站现在没有使用 Google Analytics。',
 		noAccounts:
-			'本站不设账号，不收邮箱，也没有任何表单——你读到的每一页都不需要填任何东西。',
+			'本站不设账号，不收邮箱，也没有表单。报告错误和投稿都在 GitHub 上进行，你在那里写的内容是公开的。',
 		choiceHeading: '你的选择',
 		choiceStored:
 			'你的选择只存在你这台设备的浏览器的 localStorage 里，不上传，也不到别的设备上去。',
 		changeHeading: '在哪里改',
 		changeHow:
-			'本页下面有一个控件，显示你现在的选择，也能改。改过以后，从下一页起就按新的选择走。撤回允许还会把 Google 写下的 cookie 删掉。',
+			'本页下面有一个控件，显示你现在的选择，也能改。改了马上生效。拒绝或撤回时，Google 写下的 cookie 也会一并删掉。',
 	},
 	en: {
 		title: 'Privacy',
 		description: 'What this site collects, and what it does not.',
 		collectHeading: 'What we collect',
 		cloudflare:
-			'Cloudflare Web Analytics counts visits without cookies. It records how many times a page was opened, not who you are.',
+			'This site counts visits with Cloudflare Web Analytics, which sets no cookies. It records which page was opened, the site you came from, the country, the browser, the operating system, the type of device and how fast the page loaded. It does not record who you are.',
 		googleOn:
-			'Google Analytics is loaded only after you allow it. Until then, the site sends no request to Google at all. Once allowed, Google sets cookies so that it can recognise the same visit from the same device. The cookies are named _ga, and the ones whose name starts with _ga_.',
+			'Google Analytics is loaded only after you allow it. Until then, the site sends no request to Google at all. Once you allow it, Google sets cookies to recognise the same browser. Their names are _ga, or start with _ga_.',
 		googleOff: 'This site does not use Google Analytics.',
 		noAccounts:
-			'There are no accounts, no email address and no forms — nothing on this site asks you to fill anything in.',
+			'There are no accounts and no forms, and the site does not ask for your email address. Mistakes are reported and entries are contributed on GitHub, where what you write is public.',
 		choiceHeading: 'Your choice',
 		choiceStored:
 			'Your choice is kept in the localStorage of the browser on this device. It is not uploaded, and it does not follow you to another device.',
 		changeHeading: 'Where to change it',
 		changeHow:
-			'The control below shows the choice you made now, and lets you change it. From the next page load on, the new choice is the one that counts. Withdrawing also deletes the cookies Google wrote.',
+			'The control below shows your current choice and lets you change it. A change takes effect at once. Refusing or withdrawing also deletes the cookies Google set.',
 	},
 };
