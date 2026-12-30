@@ -31,6 +31,7 @@ npm run build       # the site, in dist/
 npm run dev         # the site, at http://localhost:4321/
 npm run screenshots # the pictures of the site, in docs/screenshots/
 npm run analytics-check # the browser check of the Google Analytics consent
+npm run report-check # the browser check of the button that reports a selected text
 ```
 
 `npm run screenshots` reads the site in `dist/`, so run `npm run build` first —
@@ -44,6 +45,12 @@ not real, serves it under the name of the site on a loopback port, and drives
 a Chrome over it: it watches what the site asks for, before the reader answers
 and after. It needs a Chrome or Chromium too, and it blocks every Google host,
 so nothing leaves the machine.
+
+`npm run report-check` builds the site, serves it the same way, and drives a
+Chrome over it: it selects text in the pages and proves that the button that
+reports it appears, that it opens a GitHub issue with the address of the page
+and the selected text in it, that the page asks for nothing and stores nothing
+before the click, and that the button covers no selected text on a narrow phone.
 
 The site URL lives in one place, `src/config/site.ts`. The Google Analytics
 measurement ID lives there too: while it is empty the site asks nobody and

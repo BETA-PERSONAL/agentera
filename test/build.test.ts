@@ -163,6 +163,39 @@ describe('the header and the footer', () => {
 		const html = page('en', 'said-done', 'index.html');
 		expect(html).toContain(`issues/new?title=${title}`);
 	});
+
+	it('fills the new issue of the footer with the address of the page', () => {
+		const html = page('zh', 'index.html');
+		const found = /href="(https:\/\/github\.com\/BETA-PERSONAL\/agentera\/issues\/new[^"]*)"/.exec(
+			html,
+		);
+		expect(found).not.toBeNull();
+		const url = new URL((found as RegExpExecArray)[1].replace(/&amp;/g, '&'));
+		expect(url.searchParams.get('title')).toBe('报告错误: https://agentera.link/zh/');
+		// No text was selected, so the body asks where the mistake is.
+		expect(url.searchParams.get('body')).toBe(
+			'页面: https://agentera.link/zh/\n\n哪里不对:\n',
+		);
+	});
+});
+
+describe('the button that reports the text the reader selected', () => {
+	it('is on every page, in the language of the page', () => {
+		for (const file of listPages(outDir)) {
+			const html = pageOf(outDir, ...parts(file));
+			expect(html, file).toContain('id="report-selection"');
+			// The button waits for a selection.
+			expect(html, file).toMatch(/id="report-selection"[^>]*hidden/);
+			expect(html, file).toContain(langOf(file) === 'en' ? 'Report this' : '报告这段');
+		}
+	});
+
+	it('is written into the page, so the site asks for no script file', () => {
+		for (const file of listPages(outDir)) {
+			const html = pageOf(outDir, ...parts(file));
+			expect(html, file).toContain('<script type="module">');
+		}
+	});
 });
 
 describe('the trust facts under the title', () => {
@@ -301,10 +334,12 @@ describe('the site', () => {
 		expect(sitemap).toContain('https://agentera.link/zh/what-is-an-agent/');
 	});
 
-	it('runs no JavaScript and loads nothing from another server', () => {
+	it('runs only the script it ships, and loads nothing from another server', () => {
 		for (const file of listPages(outDir)) {
 			const html = page(file);
-			expect(html, file).not.toContain('<script');
+			// The script of the selection is written into the page: the site
+			// asks for no script file.
+			expect(html, file).not.toMatch(/<script[^>]*\ssrc=/);
 			expect(html, file).not.toMatch(/<link[^>]*rel="stylesheet"[^>]*href="https?:/);
 			expect(html, file).not.toMatch(/<img[^>]*src="https?:/);
 			expect(html, file).not.toMatch(/<link[^>]*rel="preconnect"/);
