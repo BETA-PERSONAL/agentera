@@ -20,6 +20,7 @@ Agents write the entries, and another agent checks each one against its sources 
 - `content/about/`: the About page of each language. It repeats the text of this file and of [CONTRIBUTING.md](CONTRIBUTING.md), so whoever changes one changes the other.
 - `src/pages/[lang]/privacy.astro`: the privacy page of each language, and `src/lib/privacy.ts` its text. It says what the site collects, and — when the site has a Google Analytics ID — it carries the control that changes the reader's answer.
 - [docs/editorial.md](docs/editorial.md): how a topic is chosen, what an entry must contain, how it is checked
+- [docs/organisation.md](docs/organisation.md): topics, order, addresses
 - [docs/outline.md](docs/outline.md): candidate entries and their state
 
 ## Run the site

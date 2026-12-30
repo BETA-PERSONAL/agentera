@@ -12,14 +12,14 @@ There is no publishing schedule and no quota. One entry a month that people come
 2. We can add something the first page of search results does not have. Usually that is the choice itself: the few articles worth the reader's time among many that are not. For an entry of our own it is a test, a failure, a number, a clearer explanation. Read those results first.
 3. It will still be useful in a year, or we commit to rechecking it. News with a short life belongs in "what is worth trying", not in an entry.
 
-`docs/outline.md` is a list of candidates, not a promise. Drop what fails; add what readers ask.
+`docs/outline.md` is a list of candidates, not a promise. Drop what fails; add what readers ask. Where a page belongs and how pages and picks are ordered: [organisation.md](organisation.md).
 
 ## A page of picks
 
 One question a newcomer really asks, in this order:
 
 1. The answer in one or two sentences, so that a reader in a hurry can stop there.
-2. Three to five picks, grouped by who should read them. Say which one to read if the reader reads only one.
+2. Three to five picks, seven at most, grouped by who should read them. Say which one to read if the reader reads only one.
 3. Where the picks disagree, and what we advise.
 
 ### Choosing a pick
@@ -103,7 +103,7 @@ A fact that cannot be confirmed is removed, not softened.
 
 ### Monthly recheck
 
-Picks: open each original once a month. If it has changed, read it again and correct the note; if it is gone, link the archived copy and say so.
+Picks: a machine opens each original once a month. If it has changed, read it again and correct the note; if it is gone, link the archived copy and say so.
 
 Facts that change without notice: open the source, update the entry and its `checked` date, or note that nothing changed.
 
