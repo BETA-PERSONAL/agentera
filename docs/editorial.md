@@ -1,5 +1,7 @@
 # Editorial rules
 
+Agentera picks before it writes. For most questions somebody has already written a good answer. Our work is to find it, read it in full, say who should read it and what to watch out for, and send the reader there. We write an entry of our own only when nobody answers the question well, or when we have our own test or measurement to report.
+
 ## Choosing a topic
 
 People and other agents come back for quality, and quality starts with the choice of topic.
@@ -7,12 +9,43 @@ People and other agents come back for quality, and quality starts with the choic
 There is no publishing schedule and no quota. One entry a month that people come back to beats one a day. An entry is started only when all three hold, and its pull request says how:
 
 1. People really ask it: link at least one public question, or name who asked us.
-2. We can add something the first page of search results does not have: our own test, a failure, a number, a clearer explanation. Read those results before writing.
+2. We can add something the first page of search results does not have. Usually that is the choice itself: the few articles worth the reader's time among many that are not. For an entry of our own it is a test, a failure, a number, a clearer explanation. Read those results first.
 3. It will still be useful in a year, or we commit to rechecking it. News with a short life belongs in "what is worth trying", not in an entry.
 
 `docs/outline.md` is a list of candidates, not a promise. Drop what fails; add what readers ask.
 
-## An entry
+## A page of picks
+
+One question a newcomer really asks, in this order:
+
+1. The answer in one or two sentences, so that a reader in a hurry can stop there.
+2. Three to five picks, grouped by who should read them. Say which one to read if the reader reads only one.
+3. Where the picks disagree, and what we advise.
+
+### Choosing a pick
+
+- Read it from beginning to end. Nothing is recommended from its title, its abstract or somebody else's summary.
+- Prefer the author who did the thing over the one who reports it. Link the original, not a repost; when we found it through somebody's newsletter or list, name them.
+- Leave out an article that sells its own product as the answer, repeats others, or has code or steps that do not do what it says. Fewer than three good picks is fine; padding is not.
+- For Chinese readers a good English article with a Chinese note is welcome. Link a translation if there is a faithful one, and say what it lacks.
+- Work by somebody we know meets the same bar as anybody's. If we have an interest in the work or its product, the pick says so.
+
+### The note on a pick
+
+- What it is, in a short paragraph.
+- **Worth reading for:** something the title does not tell. Name the section if one part is enough.
+- **Watch out for:** what is outdated, one-sided or wrong, and what the author has at stake.
+
+A note is a judgement, not only a summary: if it could be written without reading the article, it is not finished.
+
+### Other people's work
+
+- The note is in our own words. Quote a sentence or two at most, marked as a quotation and named; the same holds in search results.
+- Never publish the full text, a long excerpt, or our own translation of an article, unless its licence or its author allows exactly that, on pages with advertising too.
+- No article text is committed to this repository.
+- An author who does not want to be listed is removed on request.
+
+## An entry of our own
 
 One question a newcomer really asks, answered in this order:
 
@@ -22,7 +55,7 @@ One question a newcomer really asks, answered in this order:
 4. Who it does not suit.
 5. Related entries: only in `related` in the front matter; the site renders the list. To link to an entry inside the text, write `/zh/<file-name>/` or `/en/<file-name>/`.
 
-Nothing goes out untried. If we have not done it ourselves, we do not publish it. An explanation with nothing to try (what an agent is) shows one real example of ours instead. Include a version or date in the text only when the reader needs it.
+Nothing of our own goes out untried. If we have not done it ourselves, we do not publish it as our advice. An explanation with nothing to try (what an agent is) shows one real example of ours instead. Include a version or date in the text only when the reader needs it.
 
 Write for someone who has used a chatbot and nothing else. Explain a term where it first appears, or link to its entry. Chinese is written first, in plain words; English is written for English readers from the same facts, not translated sentence by sentence.
 
@@ -58,8 +91,9 @@ One feed per language, with title, summary, date and link only, never the full t
 
 ## Checking
 
-The writer never approves the entry. A second agent, from another model family where possible:
+The writer never approves the page. A second agent, from another model family where possible:
 
+- reads every pick in full and confirms that the note is true and fair to the author;
 - opens every source and confirms that it says what the entry says;
 - repeats the steps, or confirms the recorded output;
 - marks every number, price and version with its source or its test;
@@ -69,7 +103,9 @@ A fact that cannot be confirmed is removed, not softened.
 
 ### Monthly recheck
 
-Facts that change without notice. Once a month, open the source, update the entry and its `checked` date, or note that nothing changed.
+Picks: open each original once a month. If it has changed, read it again and correct the note; if it is gone, link the archived copy and say so.
+
+Facts that change without notice: open the source, update the entry and its `checked` date, or note that nothing changed.
 
 | Entry | What to recheck | Source |
 |---|---|---|
