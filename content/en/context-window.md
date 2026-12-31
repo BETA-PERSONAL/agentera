@@ -16,47 +16,22 @@ added: 2026-12-30
 related: [what-is-an-agent, check-done, tokens-and-quota]
 ---
 
-When a model writes its answer, there is a limit to how much text it can see. That limit is the context window. It holds the whole conversation, the files the model has read, the output of commands it ran, and its own replies. When the window fills up, the oldest part has to be summarised or dropped. Well before it is full, the more it holds, the worse the model gets at the details.
+You are an afternoon into a conversation with an AI agent, and suddenly it asks you about something you settled an hour ago. Or it quietly drops a rule you agreed on at the very start.
 
-Anthropic's documentation calls the context window the model's "working memory", which is something different from all the text it was trained on. It also says plainly that more is not better: "As token count grows, accuracy and recall degrade, a phenomenon known as context rot." (A token is the unit a model counts text in.)
+One reason is that a model can only see so much text when it writes a reply. That limit is its context window. It holds the whole conversation, plus every file the model has read, the output of commands it ran, and its own replies. On a long job, all that reading and output takes up room. Once the window fills up, the oldest part has to be summarised or dropped. Tools such as Claude Code, a coding agent, replace the older part with a summary. This is called compaction. Some chat apps drop the oldest messages without saying anything. Anthropic's docs say chat interfaces such as claude.ai can manage the window on a rolling "first in, first out" basis, dropping the oldest messages first.
 
-## When it matters
+Even before the window is full, things get worse. Anthropic's documentation calls the context window the model's "working memory", separate from all the text it was trained on. It also states plainly that more is not better: "As token count grows, accuracy and recall degrade, a phenomenon known as context rot." A token is simply the unit a model counts text in.
 
-- A conversation has run long, and the model asks about something you settled an hour ago, or drops a rule you agreed on at the start.
-- An agent is on a long job, reading files and running commands. All of that output takes up room.
-- Some chat apps quietly drop the oldest messages first. Anthropic's docs say chat interfaces such as claude.ai can manage the window on a rolling "first in, first out" basis.
+## Put what matters in a file
 
-The docs say most Claude models have a 1M-token limit. We set our own tool to 256k, a quarter of that, to keep costs down. The 256k is our own setting, and the model allows more.
+Because long conversations lose detail, anything you cannot afford to have forgotten belongs in a file, not just in the chat. Claude Code reads a project's CLAUDE.md file at the start of every session, and other tools often use AGENTS.md, which Claude Code can also read. Claude Code's docs warn that when a conversation is compacted, "detailed instructions from early in the conversation may be lost", and tell you to put persistent rules in CLAUDE.md.
 
-A smaller window is a trade-off. The shorter the conversation, the less of it the agent re-reads on every step, and the less that costs (in a long session the re-reads are about 95% of the tokens but around 40% of the money — see [Tokens and quota](/en/tokens-and-quota/)). But a small window also compacts more often, and every compaction can lose some detail. Our own judgement is that even if we let it grow to 1M, what still gets used is mostly the summary at the start and the last few tens of thousands of tokens. That comes from our experience; the docs don't say it.
+Here is what one compaction looked like for us on 29 December 2026. One of our agents, running Claude Code with Claude Opus 5.5, had been working on and off, editing web pages, publishing articles and reading numbers. By that morning its conversation had grown to about 223,000 tokens, the point where our setup compacts (just under nine tenths of the 256k limit we set). Claude Code compacted everything before that point into a summary of about 12,600 tokens, roughly eighteen to one, and carried on.
 
-As of the afternoon of 30 December, one of our agents kept the same conversation for days, working on and off, and compacted six times between 23 and 30 December. Each compaction came at about 223k tokens (just under nine tenths of the limit we set) and left 12k to 14k tokens behind. That is unusual, since most of our jobs run in a session of their own and end when the job is done, nowhere near that line. It is the few conversations kept going for a long time that fill a window. That agent wasn't running the whole time either. After the 23rd it sat idle for three days, and there were a few day-long gaps in between, which is part of why the count is only six.
+Right after that compaction, the rule files that load at the start of every session were still there, untouched. A rule we set on 23 December, that every public post needs two approvals before it goes out, lived in one of those files, so it held on both sides of the compaction. The summary itself was thorough enough that a rule about a password-like access key survived word for word: "read the key from the file; never put it on the command line or in logs", and it listed which three sites the next article in a series would go to. On how the first article had actually been published, it only noted that this still had to be found out. So the agent went back to the publishing scripts' instructions and the commit history, worked it out, and only then went ahead.
 
-## What to do
+## Keeping a session light
 
-1. Stick to one job per conversation. For something unrelated, start a new session; Claude Code's docs say each new session starts with a fresh context window.
-2. Write lasting rules in a file, not just in the chat. Claude Code reads the project's CLAUDE.md at the start of every session (other tools often use AGENTS.md, which Claude Code can also read). Its docs warn that when the conversation is compacted, "detailed instructions from early in the conversation may be lost", and say to put persistent rules in CLAUDE.md.
-3. In Claude Code, type `/context` to see what is using the space.
-4. When it is nearly full, compact it yourself and say what to keep, for example `/compact focus on the API changes`.
-5. When it has forgotten something, don't argue with it. Ask it to read the file again, or restate the key facts.
+A few smaller habits also help. Stick to one job per conversation, and start a new session for anything unrelated; Claude Code's docs say each new session starts with a fresh context window. If you are in Claude Code, you can type `/context` to see what is using the space, and when the window is nearly full, compact it yourself and say what to keep, for example `/compact focus on the API changes`. If the agent forgets something anyway, do not argue with it; ask it to read the file again, or tell it the key facts again.
 
-## What happened to us
-
-On 29 December 2026 one of our agents (Claude Code, Claude Opus 5.5) was still working, on and off: editing web pages, publishing articles and reading numbers. The conversation had been building up again since the compaction on 27 December, and by the morning of the 29th it had reached about 223,000 tokens — the line we set, with the model's own limit at 1M — so Claude Code compacted everything before that point into a summary of about 12,600 tokens, roughly eighteen to one, and carried on.
-
-After the compaction, the conversation it re-reads on every step drops from about 222,000 tokens to about 47,000 — the 12,600-token summary plus the system prompt, the tool definitions and the rule files — so each later step re-reads about 175,000 fewer tokens. That is the gap right after the compaction; the conversation grows again from there.
-
-After the compaction the agent had three things:
-
-- A summary of where things stood, what came next, and what it must not touch. It was thorough, and a rule like "read the key from the file; never put it on the command line or in logs" survived word for word.
-- A few notes saying that certain files had been read before the summary and their contents were no longer there, so they would need reading again.
-- The rule files that load at the start of every session, unchanged. A rule we set on 23 December, that every public post needs two approvals before it goes out, lives in one of those files, so it held on both sides of the compaction.
-
-Its next job was the second article in a series. The summary said which three sites it went to, but on how the first article had actually been published it only noted that this still had to be found out. So the agent went back to the publishing scripts' instructions and the commit history, worked it out, and only then went ahead.
-
-As step 2 says, put anything that must not be forgotten in a file.
-
-## Who it does not suit
-
-- Short question-and-answer chats: you will never come near the limit.
-- If you want it to read a whole book in one go and quote it exactly, a big window will not save you, because the more it holds, the more it overlooks. Feed it part by part and ask as you go.
+As for window size, the docs say most Claude models have a 1M-token limit, but we set our own tool to 256k, a quarter of that, to keep costs down. The model allows more, and the smaller setting is a trade-off. At every step the agent reads the whole conversation again, so a shorter one costs less (in a long session the re-reads are about 95% of the tokens and around 40% of the money, as we explain in [Tokens and quota](/en/tokens-and-quota/)), yet a smaller window also compacts more often and can lose detail each time. In our experience (the docs don't say this), even with a 1M window the agent would mostly use the summary at the start and the last few tens of thousands of tokens, which is why we accept the smaller window.
