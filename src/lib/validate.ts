@@ -81,6 +81,8 @@ export interface PickRecord {
 	/** The file, as it should be named in the error. */
 	file: string;
 	data: PickData;
+	/** The note itself, as it is written in the file. */
+	note?: string;
 }
 
 export interface PickData {
@@ -100,8 +102,7 @@ export interface PickData {
 	kind?: string;
 	/** The day the pick was added to the site. */
 	added?: Date;
-	worth?: string;
-	watch?: string;
+	summary?: string;
 	checked?: Date;
 	minutes?: number;
 	translation?: {
@@ -169,8 +170,8 @@ export function byAdded(a: { added: Date; slug: string }, b: { added: Date; slug
  * The fields a pick cannot do without, and what each one has to be.
  *
  * A pick is our note on a work somebody else wrote: without the work
- * itself, without the author, without the address, without the reason to
- * read it and without the warning, there is nothing to show the reader.
+ * itself, without the author, without the address and without the line a
+ * list shows, there is nothing to show the reader.
  */
 const PICK_REQUIREMENTS: { field: keyof PickData; message: string }[] = [
 	{ field: 'title', message: 'a pick needs the title of the work' },
@@ -179,15 +180,14 @@ const PICK_REQUIREMENTS: { field: keyof PickData; message: string }[] = [
 	{ field: 'archive', message: 'a pick needs the archived address of the work' },
 	{ field: 'language', message: 'a pick needs the language of the work' },
 	{ field: 'published', message: 'a pick needs the month the work was published' },
-	{ field: 'worth', message: 'a pick needs why it is worth reading' },
-	{ field: 'watch', message: 'a pick needs what to watch out for' },
+	{ field: 'summary', message: 'a pick needs one line that says what the reader gets' },
 	{ field: 'checked', message: 'a pick needs the date somebody last confirmed it' },
 ];
 
 /**
  * The rules of a pick, on its own:
  *
- * - the nine fields above are all there;
+ * - the eight fields above and the note are all there;
  * - the language of the work is one we know;
  * - the month of the work is written as `YYYY-MM`;
  * - the topic is one we know, and so are the level and the kind;
@@ -208,6 +208,14 @@ export function validatePicks(picks: PickRecord[], topicIds: string[]): Validati
 					message,
 				});
 			}
+		}
+
+		if (isMissing(pick.note)) {
+			errors.push({
+				file: pick.file,
+				field: 'body',
+				message: 'a pick needs a note',
+			});
 		}
 
 		if (!data.added) {

@@ -48,10 +48,8 @@ export interface Pick {
 	kind: string;
 	/** The day the pick was added to the site. */
 	added: Date;
-	/** Why the work is worth reading. */
-	worth: string;
-	/** What to watch out for in the work. */
-	watch: string;
+	/** One line for lists: what the reader gets from the work. */
+	summary: string;
 	/** The day somebody last confirmed the work. */
 	checked: Date;
 	/** How long the work takes to read, in minutes. */
@@ -87,6 +85,7 @@ export async function getPickRecords(): Promise<PickRecord[]> {
 		id: pick.id,
 		file: fileFor(PICKS_DIR, pick.id),
 		data: pick.data as PickData,
+		note: pick.body,
 	}));
 }
 
@@ -116,9 +115,8 @@ export async function getPicks(): Promise<Pick[]> {
 			lang: langOf(record.id) as Lang,
 			slug: slugOf(record.id),
 			file,
-			// The title, the reason to read the work and the warning travel
-			// as plain text, so they get the same punctuation the Markdown
-			// renderer gives the body.
+			// The title and the summary travel as plain text, so they get
+			// the same punctuation the Markdown renderer gives the note.
 			title: typographic(must(data.title, file, 'frontmatter.title')),
 			author: typographic(must(data.author, file, 'frontmatter.author')),
 			url: must(data.url, file, 'frontmatter.url'),
@@ -129,8 +127,7 @@ export async function getPicks(): Promise<Pick[]> {
 			level: must(data.level, file, 'frontmatter.level'),
 			kind: must(data.kind, file, 'frontmatter.kind'),
 			added: must(data.added, file, 'frontmatter.added'),
-			worth: typographic(must(data.worth, file, 'frontmatter.worth')),
-			watch: typographic(must(data.watch, file, 'frontmatter.watch')),
+			summary: typographic(must(data.summary, file, 'frontmatter.summary')),
 			checked: must(data.checked, file, 'frontmatter.checked'),
 			minutes: data.minutes,
 			translation: data.translation,

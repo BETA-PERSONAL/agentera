@@ -25,8 +25,8 @@ function record<R extends { id: string; file: string; data: unknown }>(
 	slug: string,
 ): R {
 	const file = path.join(base, lang, `${slug}.md`);
-	const { data } = readEntry(file);
-	return { id: `${lang}/${slug}`, file, data: data as R['data'] } as R;
+	const { data, body } = readEntry(file);
+	return { id: `${lang}/${slug}`, file, data: data as R['data'], note: body } as unknown as R;
 }
 
 function entryRecord(lang: string, slug: string): EntryRecord {
@@ -74,6 +74,7 @@ function pickOf(lang: string, slug: string, url: string, data: PickRecord['data'
 		id: `${lang}/${slug}`,
 		file: path.join(FIXTURE_CONTENT, 'picks', lang, `${slug}.md`),
 		data: { ...data, url },
+		note: 'A note.',
 	};
 }
 
@@ -325,13 +326,24 @@ describe('the rules of a pick', () => {
 
 	it('refuses a pick without a field it cannot do without', () => {
 		const picks = pickRecords();
-		delete picks[0].data.worth;
+		delete picks[0].data.summary;
 
 		const errors = validatePicks(picks, TOPIC_IDS);
 
 		expect(errors).toHaveLength(1);
 		expect(errors[0].file).toContain('first-article.md');
-		expect(errors[0].field).toBe('frontmatter.worth');
+		expect(errors[0].field).toBe('frontmatter.summary');
+	});
+
+	it('refuses a pick with nothing under its front matter', () => {
+		const picks = pickRecords();
+		picks[0].note = ' \n';
+
+		const errors = validatePicks(picks, TOPIC_IDS);
+
+		expect(errors).toHaveLength(1);
+		expect(errors[0].file).toContain('first-article.md');
+		expect(errors[0].field).toBe('body');
 	});
 
 	it('refuses a pick whose language is not one we know', () => {

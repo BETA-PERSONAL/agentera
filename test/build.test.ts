@@ -235,15 +235,14 @@ describe('an entry with picks', () => {
 		);
 	});
 
-	it('shows the body of a pick and the three parts of the note', () => {
+	it('shows the note of a pick as plain text, with no labels in it', () => {
 		const html = picked('zh');
 		expect(html).toContain('一篇讲 agent 怎么搭的文章，从头到尾读了一遍。');
-		expect(html).toContain('值得读的理由');
-		expect(html).toContain('它讲清楚了 agent 和一段普通脚本差在哪里。');
-		expect(html).toContain('要注意的地方');
 		expect(html).toContain('里面的例子都是 Python，换别的语言要自己改。');
 		expect(html).toContain('我们和它的关系');
 		expect(html).toContain('我们自己照着做过一次。');
+		expect(html).not.toContain('值得读的理由');
+		expect(html).not.toContain('要注意的地方');
 	});
 
 	it('shows the reading time and the translation when the pick has them', () => {
@@ -266,8 +265,6 @@ describe('an entry with picks', () => {
 	it('shows the picks in English too', () => {
 		const html = picked('en');
 		expect(html).toContain('How to build an agent that finishes the job');
-		expect(html).toContain('Worth reading for');
-		expect(html).toContain('Watch out for');
 		expect(html).toContain('Our stake');
 		expect(html).toContain('18 min');
 		// The second work is in Chinese, the note is in English.
@@ -289,14 +286,14 @@ describe('the build that refuses', () => {
 	it('refuses a pick without a field it cannot do without', () => {
 		const contentDir = copyFixtures();
 		breakEntry(path.join(contentDir, 'picks'), 'zh', 'first-article', (data) => {
-			delete data.worth;
+			delete data.summary;
 		});
 
 		const build = buildSite(contentDir);
 
 		expect(build.ok).toBe(false);
 		expect(build.output).toContain('picks/zh/first-article.md');
-		expect(build.output).toContain('frontmatter.worth');
+		expect(build.output).toContain('frontmatter.summary');
 	});
 
 	it('refuses an entry that names a pick missing in its own language', () => {
@@ -373,7 +370,6 @@ describe('the topic pages', () => {
 	it('shows the whole note of a pick that is on no page', () => {
 		const html = page('zh', 'topic', 'understand', 'index.html');
 		expect(html).toContain('id="pick-loose-article"');
-		expect(html).toContain('它用一个下午的阅读，说清 agent 擅长什么。');
 		expect(html).toContain('作者自己最长也只跑过一天。');
 		expect(html).toContain('一篇还没有被站内任何页面推荐的文章。');
 	});
@@ -435,8 +431,7 @@ describe('a pick that only one language names', () => {
 				topic: 'understand',
 				level: 'user',
 				kind: 'guide',
-				worth: 'Why it is worth reading.',
-				watch: 'What to watch out for.',
+				summary: 'What the reader gets.',
 				checked: new Date('2026-12-30'),
 				added: new Date('2026-12-30'),
 			});
@@ -465,7 +460,6 @@ describe('a pick that only one language names', () => {
 		// No Chinese page names it, so it is a pick on no page there.
 		const zh = pageOf(outDir, 'zh', 'topic', 'understand', 'index.html');
 		expect(zh).toContain('id="pick-named-in-english"');
-		expect(zh).toContain('Why it is worth reading.');
 	});
 });
 
@@ -560,8 +554,7 @@ describe('the order of a topic', () => {
 				topic: 'everyday',
 				level: 'user',
 				kind: 'guide',
-				worth: 'Why it is worth reading.',
-				watch: 'What to watch out for.',
+				summary: 'What the reader gets.',
 				checked: new Date('2026-12-30'),
 				added: new Date(added),
 			});
@@ -703,8 +696,7 @@ describe('the build that refuses a topic', () => {
 			topic: 'understand',
 			level: 'user',
 			kind: 'guide',
-			worth: 'Why it is worth reading.',
-			watch: 'What to watch out for.',
+			summary: 'What the reader gets.',
 			checked: new Date('2026-12-30'),
 			added: new Date('2026-12-30'),
 		});
@@ -794,8 +786,7 @@ describe('the build that refuses a topic', () => {
 				topic: 'understand',
 				level: 'user',
 				kind: 'guide',
-				worth: 'Why it is worth reading.',
-				watch: 'What to watch out for.',
+				summary: 'What the reader gets.',
 				checked: new Date('2026-12-30'),
 				added: new Date('2026-12-30'),
 			});
@@ -892,8 +883,7 @@ describe('the build that refuses a topic', () => {
 			topic: 'understand',
 			level: 'user',
 			kind: 'guide',
-			worth: 'Why it is worth reading.',
-			watch: 'What to watch out for.',
+			summary: 'What the reader gets.',
 			checked: new Date('2026-12-30'),
 			added: new Date('2026-12-30'),
 		});

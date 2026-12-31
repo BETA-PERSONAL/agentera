@@ -36,19 +36,13 @@ const { Content } = await render(raw);
 	<div class="pick-body">
 		<Content />
 	</div>
-	<dl>
-		<dt>{ui.worth}</dt>
-		<dd>{pick.worth}</dd>
-		<dt>{ui.watch}</dt>
-		<dd>{pick.watch}</dd>
-		{
-			pick.stake && (
-				<>
-					<dt>{ui.stake}</dt>
-					<dd>{pick.stake}</dd>
-				</>
-			)
-		}
-	</dl>
+	{
+		pick.stake && (
+			<dl>
+				<dt>{ui.stake}</dt>
+				<dd>{pick.stake}</dd>
+			</dl>
+		)
+	}
 	<EditLink file={pick.file} lang={pick.lang} />
 </article>

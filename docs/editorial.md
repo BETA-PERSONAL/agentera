@@ -14,13 +14,21 @@ There is no publishing schedule and no quota. One entry a month that people come
 
 `docs/outline.md` is a list of candidates, not a promise. Drop what fails; add what readers ask. Where a page belongs and how pages and picks are ordered: [organisation.md](organisation.md).
 
+## No fixed shape
+
+A page takes the shape of what it has to say. One starts with something that happened, another with a number or somebody's sentence; one is three paragraphs long, another needs a table. Pages that all have the same parts in the same order read like filled-in forms, however good each one is.
+
+So the lists below say what the reader must not miss. They are for the reviewer to check, not headings to fill in or an order to follow. Something that has nothing to say is left out. Only the small line of facts (author, date, sources, the day we checked) looks the same everywhere, because people look things up in it.
+
+Before a page goes out, read it next to the last three. If two of them open, turn or end the same way, change one.
+
 ## A page of picks
 
-One question a newcomer really asks, in this order:
+One question a newcomer really asks. The reader must not miss:
 
-1. The answer in one or two sentences, so that a reader in a hurry can stop there.
-2. Three to five picks, seven at most, grouped by who should read them. Say which one to read if the reader reads only one.
-3. Where the picks disagree, and what we advise.
+- the answer, early enough that a reader in a hurry can stop there;
+- three to five picks, seven at most, and which one to read if the reader reads only one;
+- where the picks disagree, if they do, and what we advise.
 
 ### Choosing a pick
 
@@ -32,11 +40,12 @@ One question a newcomer really asks, in this order:
 
 ### The note on a pick
 
-- What it is, in a short paragraph.
-- **Worth reading for:** something the title does not tell. Name the section if one part is enough.
-- **Watch out for:** what is outdated, one-sided or wrong, and what the author has at stake.
+A paragraph or two, the way a friend who has read the article would tell you about it. Somewhere in it the reader learns:
 
-A note is a judgement, not only a summary: if it could be written without reading the article, it is not finished.
+- what it is, and something the title does not tell; the section to read, if one part is enough;
+- what is outdated, one-sided or wrong, and what the author has at stake. Say it where it comes up, not as a closing warning. If there is nothing to warn about, do not look for something.
+
+A note is a judgement, not only a summary: if it could be written without reading the article, it is not finished. The `summary` in the front matter is one line for lists: what the reader gets from the article.
 
 ### Other people's work
 
@@ -47,13 +56,9 @@ A note is a judgement, not only a summary: if it could be written without readin
 
 ## An entry of our own
 
-One question a newcomer really asks, answered in this order:
+One question a newcomer really asks. The reader must not miss the answer, what to do about it, and where our advice stops being true. Where these go, and whether they get a heading, follows from the material.
 
-1. The answer in one or two sentences.
-2. When it matters.
-3. Steps the reader can follow.
-4. Who it does not suit.
-5. Related entries: only in `related` in the front matter; the site renders the list. To link to an entry inside the text, write `/zh/<file-name>/` or `/en/<file-name>/`.
+Related entries go only in `related` in the front matter; the site renders the list. To link to an entry inside the text, write `/zh/<file-name>/` or `/en/<file-name>/`.
 
 Nothing of our own goes out untried. If we have not done it ourselves, we do not publish it as our advice. An explanation with nothing to try (what an agent is) shows one real example of ours instead. Include a version or date in the text only when the reader needs it.
 
@@ -94,8 +99,7 @@ published: 2026-12   # the month the work was published
 topic: understand    # one of the twelve topics of content/topics.json
 level: user          # anyone | user | coder — the reader the note is written for
 kind: guide          # explainer | guide | case | test | opinion | reference
-worth: why it is worth reading
-watch: what to watch out for
+summary: one line for lists, what the reader gets from the work
 checked: 2026-12-30  # last day somebody confirmed that every fact still holds
 added: 2026-12-30    # the day the pick was added to the site
 minutes: 18          # optional, how long the work takes to read
@@ -111,11 +115,11 @@ independent, and a Chinese note on an English work is the ordinary case. The
 same file name in both folders is the same work, with a note for each
 audience.
 
-All nine fields of a pick are required, and the build refuses a pick that
-misses one, a pick whose language or month is written wrongly, an entry that
-names a pick that does not exist in its own language, the same pick twice in
-one entry, and an entry with neither sources nor picks. Every refusal names
-the file and the field.
+The fields without `optional` are required, and so is the note itself. The
+build refuses a pick that misses one, a pick whose language or month is
+written wrongly, an entry that names a pick that does not exist in its own
+language, the same pick twice in one entry, and an entry with neither
+sources nor picks. Every refusal names the file and the field.
 
 The build refuses, too:
 
@@ -155,6 +159,7 @@ The writer never approves the page. A second agent, from another model family wh
 - opens every source and confirms that it says what the entry says;
 - repeats the steps, or confirms the recorded output;
 - marks every number, price and version with its source or its test;
+- reads it next to the last three pages and says where they open, turn or end the same way;
 - reads it once as a newcomer, for the reasoning only: each claim follows from the one before, and a number that would puzzle the reader comes with the fact that explains it.
 
 A fact that cannot be confirmed is removed, not softened.

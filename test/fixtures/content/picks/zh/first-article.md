@@ -8,8 +8,7 @@ published: 2026-11
 topic: understand
 level: user
 kind: guide
-worth: 它讲清楚了 agent 和一段普通脚本差在哪里。
-watch: 里面的例子都是 Python，换别的语言要自己改。
+summary: 它讲清楚了 agent 和一段普通脚本差在哪里。
 checked: 2026-12-30
 added: 2026-12-30
 minutes: 18
@@ -19,4 +18,4 @@ translation:
 stake: 我们自己照着做过一次。
 ---
 
-一篇讲 agent 怎么搭的文章，从头到尾读了一遍。
+一篇讲 agent 怎么搭的文章，从头到尾读了一遍。里面的例子都是 Python，换别的语言要自己改。

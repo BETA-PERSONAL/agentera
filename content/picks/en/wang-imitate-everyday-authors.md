@@ -9,9 +9,10 @@ topic: teach
 level: anyone
 kind: test
 added: 2026-12-31
-worth: "Read this before you trust a \"write like me\" prompt, especially for casual writing. You only need the abstract and section 6.2 Major Observations. Giving samples always beat giving none, though the models matched news and emails much better than blogs and forum posts. Going from 2 samples to 10 barely helped. The only method that led AI detectors to judge the text as human more often on all four kinds of writing was giving the model the author's opening sentences (up to 50 words) to continue, and even then most of the text was flagged as AI."
-watch: "The study tested models from the first half of 2025, looked only at English, and relied entirely on automated programs to score the results with no human readers. It also did not test repeated coaching, where you save notes from your hand edits and feed them back to the AI next time."
+summary: "Six models tried to write like 400 ordinary people; see where samples help and where they do not."
 checked: 2026-12-31
 ---
 
-This 2025 research paper by Zhengxiang Wang and four co-authors tested six models, including GPT-4o and Gemini 2.0 Flash, on imitating 400 ordinary writers. Each model saw 5 sample pieces and wrote news, emails, forum posts, and blogs in those authors' styles.
+Read this before you trust a "write like me" prompt, especially for casual writing. In this 2025 paper, Zhengxiang Wang and four co-authors tested six models, including GPT-4o and Gemini 2.0 Flash, on imitating 400 ordinary writers. Each model saw 5 sample pieces, then wrote news, emails, forum posts, and blogs in that style. Samples always beat no samples, though the models matched news and emails much better than blogs and forum posts. Going from 2 samples to 10 barely helped. The only method that led AI detectors to judge the text as human more often on all four kinds of writing was giving the model the author's opening sentences (up to 50 words) to continue, and even then most of the text was flagged as AI.
+
+You only need the abstract and section 6.2 Major Observations. The models are from the first half of 2025, the writing is all in English, and programs did all the scoring, with no human readers. The paper did not test repeated coaching, where you save notes from your hand edits and feed them back to the AI next time.

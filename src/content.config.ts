@@ -106,8 +106,7 @@ const picks = defineCollection({
 		kind: z.string().optional(),
 		// The day the pick was added to the site.
 		added: optionalDate,
-		worth: z.string().optional(),
-		watch: z.string().optional(),
+		summary: z.string().optional(),
 		checked: optionalDate,
 		minutes: z.number().optional(),
 		translation: z

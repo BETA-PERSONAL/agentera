@@ -8,10 +8,9 @@ published: 2026-10
 topic: choose
 level: anyone
 kind: explainer
-worth: It compares the size of several windows with one and the same question.
-watch: The numbers were counted by the author, not taken from the maker.
+summary: It compares the size of several windows with one and the same question.
 checked: 2026-12-30
 added: 2026-12-30
 ---
 
-A Chinese article on the context window.
+A Chinese article on the context window. The numbers were counted by the author, not taken from the maker.

@@ -8,10 +8,9 @@ published: 2026-10
 topic: choose
 level: anyone
 kind: explainer
-worth: 它用同一个问题比了好几个窗口的大小。
-watch: 数字是作者自己数出来的，不是官方的。
+summary: 它用同一个问题比了好几个窗口的大小。
 checked: 2026-12-30
 added: 2026-12-30
 ---
 
-一篇讲上下文窗口的中文文章。
+一篇讲上下文窗口的中文文章。数字是作者自己数出来的，不是官方的。
