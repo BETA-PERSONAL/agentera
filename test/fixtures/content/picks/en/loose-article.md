@@ -8,10 +8,9 @@ published: 2026-09
 topic: understand
 level: anyone
 kind: opinion
-worth: It says what an agent is good for, in one afternoon of reading.
-watch: The author has never run one for longer than a day.
+summary: It says what an agent is good for, in one afternoon of reading.
 checked: 2026-12-30
 added: 2026-12-30
 ---
 
-An article that no page of the site recommends yet.
+An article that no page of the site recommends yet. The author has never run one for longer than a day.

@@ -30,10 +30,6 @@ export interface UiLabels {
 	picks: string;
 	/** The number of picks, in the facts line. */
 	pickCount: (count: number) => string;
-	/** The heading of a note: why the work is worth reading. */
-	worth: string;
-	/** The heading of a note: what to watch out for. */
-	watch: string;
 	/** The heading of a note: our own interest in the work. */
 	stake: string;
 	/** The link to a translation of the work. */
@@ -92,8 +88,6 @@ export const UI: Record<Lang, UiLabels> = {
 		pageOf: (page) => `第 ${page} 页`,
 		picks: '推荐',
 		pickCount: (count) => `${count} 个推荐`,
-		worth: '值得读的理由',
-		watch: '要注意的地方',
 		stake: '我们和它的关系',
 		translation: '译本',
 		minutes: (count) => `${count} 分钟`,
@@ -126,8 +120,6 @@ export const UI: Record<Lang, UiLabels> = {
 		archive: 'Archive',
 		picks: 'Picks',
 		pickCount: (count) => `${count} ${count === 1 ? 'pick' : 'picks'}`,
-		worth: 'Worth reading for',
-		watch: 'Watch out for',
 		stake: 'Our stake',
 		translation: 'Translation',
 		minutes: (count) => `${count} min`,
