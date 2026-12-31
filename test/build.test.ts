@@ -12,6 +12,7 @@ import {
 	contrastRatio,
 	copyFixtures,
 	listPages,
+	parseEntry,
 	readStyles,
 	readThemeVariables,
 	rewriteEntry,
@@ -653,12 +654,12 @@ describe('a topic with more than thirty things', () => {
 
 	it('shows the latest additions on the home page, not the whole list', () => {
 		const html = many('en', 'index.html');
-		// Forty pages and three picks are in the language; the home page
-		// shows ten of them. They were all added on the same day, so the
-		// file name decides the order.
+		// The language has many more pages and picks on no page; the home
+		// page shows ten of them. They were all added on the same day, so
+		// the file name decides the order.
 		expect(latestItems(html)).toHaveLength(10);
-		expect(html).toContain('/en/page-05/');
-		expect(html).not.toContain('/en/page-06/');
+		expect(html).toContain('/en/page-06/');
+		expect(html).not.toContain('/en/page-07/');
 	});
 
 	it('holds the rest of the topic on the next list page', () => {
@@ -931,8 +932,7 @@ describe('the build that refuses a topic', () => {
 });
 
 describe('the published entries', () => {
-	// The site of the repository, not the fixtures: the picks are written in
-	// another issue, so the published entries are the ones without picks.
+	// The site of the repository, not the fixtures.
 	const published = path.join(PROJECT_ROOT, 'content');
 	let publishedOutDir = '';
 
@@ -942,13 +942,8 @@ describe('the published entries', () => {
 		publishedOutDir = build.outDir;
 	});
 
-	const entries = [
-		'check-done',
-		'context-window',
-		'tokens-and-quota',
-		'what-is-an-agent',
-		'what-it-can-touch',
-	];
+	const withoutPicks = ['check-done', 'context-window', 'tokens-and-quota', 'what-it-can-touch'];
+	const entries = [...withoutPicks, 'what-is-an-agent'];
 
 	it('links published entries to their Markdown files in the repository', () => {
 		checkEditFiles(publishedOutDir);
@@ -967,10 +962,9 @@ describe('the published entries', () => {
 		}
 	});
 
-	it.each(entries)('keeps the HTML of the %s entry', (slug) => {
+	it.each(withoutPicks)('shows nothing of the picks on the %s entry', (slug) => {
 		for (const lang of ['zh', 'en']) {
 			const html = pageOf(publishedOutDir, lang, slug, 'index.html');
-			// No pick, no group of picks, nothing of the picks on the page.
 			expect(html).not.toContain('id="picks"');
 			expect(html).not.toContain('id="pick-');
 			expect(html).not.toContain('href="#picks"');
@@ -983,6 +977,19 @@ describe('the published entries', () => {
 			expect(facts).toContain('href="#sources"');
 			expect(facts).not.toContain('href="#picks"');
 		}
+	});
+
+	it.each(['zh', 'en'])('shows every pick of the what-is-an-agent entry in %s', (lang) => {
+		const html = pageOf(publishedOutDir, lang, 'what-is-an-agent', 'index.html');
+		const file = path.join(published, lang, 'what-is-an-agent.md');
+		const groups = parseEntry(readFileSync(file, 'utf8')).data.picks as { items: string[] }[];
+		const listed = groups.flatMap((group) => group.items);
+		expect(listed.length).toBeGreaterThan(0);
+		for (const pick of listed) {
+			expect(html).toContain(`id="pick-${pick}"`);
+		}
+		const facts = html.match(/<p class="facts">[\s\S]*?<\/p>/)?.[0] ?? '';
+		expect(facts).toContain('href="#picks"');
 	});
 });
 
@@ -1095,13 +1102,13 @@ describe('the about pages', () => {
 		const zh = page('zh', 'about', 'index.html');
 		expect(zh).toContain('三个承诺');
 		expect(zh).toContain('谁在写');
-		expect(zh).toContain('一篇条目怎么核对');
+		expect(zh).toContain('一页怎么核对');
 		expect(zh).toContain('怎么投稿');
 
 		const en = page('en', 'about', 'index.html');
 		expect(en).toContain('Three promises');
 		expect(en).toContain('Who makes it');
-		expect(en).toContain('How an entry is checked');
+		expect(en).toContain('How a page is checked');
 		expect(en).toContain('How to contribute');
 	});
 
@@ -1195,11 +1202,18 @@ describe('the language home', () => {
 		expect(html).toContain('href="/zh/context-window/"');
 	});
 
-	it('shows the whole note of a pick among the latest additions', () => {
+	it('shows a pick on no page as a title and one line', () => {
 		const html = page('zh', 'index.html');
-		expect(html).toContain('id="pick-first-article"');
-		expect(html).toContain('它讲清楚了 agent 和一段普通脚本差在哪里。');
-		expect(html).toContain('里面的例子都是 Python，换别的语言要自己改。');
+		expect(html).toContain('它用一个下午的阅读，说清 agent 擅长什么。');
+		// The rest of the note is on the page of the topic.
+		expect(html).not.toContain('作者自己最长也只跑过一天。');
+		expect(html).not.toContain('id="pick-');
+	});
+
+	it('leaves out a pick that a page already shows', () => {
+		const html = page('zh', 'index.html');
+		expect(html).toContain('href="/zh/picked/"');
+		expect(html).not.toContain('它讲清楚了 agent 和一段普通脚本差在哪里。');
 	});
 });
 

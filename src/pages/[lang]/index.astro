@@ -1,15 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Pick from '../../components/Pick.astro';
 import { SITE_NAME } from '../../config/site';
 import { LANGS, entryPath, getEntries, languageHomePath } from '../../lib/entries';
 import { UI } from '../../lib/labels';
 import { getPicks } from '../../lib/picks';
-import { getTopics, itemsOfTopic, topicPath } from '../../lib/topics';
+import { getTopics, itemsOfTopic, picksOnNoPage, topicPath } from '../../lib/topics';
 import { byAdded } from '../../lib/validate';
-// The styles of a pick, as a file of their own. A home page that shows no
-// pick does not ask for them.
-import picksCss from '../../styles/picks.css?url';
 
 /** How many of the latest additions the home page shows. */
 const LATEST = 10;
@@ -29,20 +25,21 @@ const topics = getTopics().filter(
 	(topic) => itemsOfTopic(topic, lang, entries, picks).length > 0,
 );
 // The latest additions: the pages and the picks we added last. The day we
-// added a thing, not the day we last checked it.
+// added a thing, not the day we last checked it. A pick on a page is left
+// out, because the page brings it. Each addition is a title and one line.
 const latest = [
 	...entries
 		.filter((entry) => entry.lang === lang)
 		.map((entry) => ({ added: entry.added, slug: entry.slug, kind: 'entry' as const, entry })),
-	...picks
-		.filter((pick) => pick.lang === lang)
-		.map((pick) => ({ added: pick.added, slug: pick.slug, kind: 'pick' as const, pick })),
+	...picksOnNoPage(lang, entries, picks).map((pick) => ({
+		added: pick.added,
+		slug: pick.slug,
+		kind: 'pick' as const,
+		pick,
+	})),
 ]
 	.sort(byAdded)
 	.slice(0, LATEST);
-// A pick in a list shows its whole note, so the home page asks for the
-// styles of a pick when one of them is here.
-const hasPick = latest.some((item) => item.kind === 'pick');
 
 const ui = UI[lang];
 ---
@@ -59,13 +56,6 @@ const ui = UI[lang];
 	feeds={[{ lang, path: `/${lang}/rss.xml` }]}
 	switchTo={{ lang: other, path: languageHomePath(other) }}
 >
-	{
-		hasPick && (
-			<Fragment slot="head">
-				<link rel="stylesheet" href={picksCss} />
-			</Fragment>
-		)
-	}
 	<h1>{SITE_NAME}</h1>
 	<p class="lede">{ui.intro}</p>
 	{
@@ -96,7 +86,8 @@ const ui = UI[lang];
 							</li>
 						) : (
 							<li>
-								<Pick pick={item.pick} />
+								<a href={item.pick.url}>{item.pick.title}</a>
+								<div class="meta">{item.pick.worth}</div>
 							</li>
 						),
 					)}
