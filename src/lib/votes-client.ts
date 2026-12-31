@@ -96,6 +96,8 @@ function fillSlot(
 	button.className = 'vote-button';
 	button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
 	button.textContent = ui.vote;
+	// Before the number: `show` puts the number at the end of the slot.
+	slot.append(button);
 
 	/** The number of votes, shown only when it is above zero. */
 	let counter: Element | null = null;
@@ -160,7 +162,6 @@ function fillSlot(
 		void vote();
 	});
 
-	slot.append(button);
 	slot.removeAttribute('hidden');
 }
 
