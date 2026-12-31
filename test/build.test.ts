@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -136,6 +136,19 @@ describe('an entry page', () => {
 	});
 });
 
+const editBase = 'https://github.com/BETA-PERSONAL/agentera/edit/master/';
+
+function checkEditFiles(dir: string) {
+	for (const file of listPages(dir)) {
+		const html = pageOf(dir, file);
+		for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
+			if (!href.startsWith(editBase)) continue;
+			const source = decodeURIComponent(href.slice(editBase.length));
+			expect(existsSync(path.join(PROJECT_ROOT, source)), href).toBe(true);
+		}
+	}
+}
+
 describe('an entry with picks', () => {
 	const picked = (lang: string) => page(lang, 'picked', 'index.html');
 
@@ -146,6 +159,22 @@ describe('an entry with picks', () => {
 		const end = html.indexOf('</article>', start);
 		return html.slice(start, end === -1 ? undefined : end);
 	};
+
+	it('links to existing Markdown files in the repository', () => {
+		checkEditFiles(outDir);
+	});
+
+	it.each(['zh', 'en'])('links each %s note and entry to its own GitHub editor', (lang) => {
+		const label = lang === 'zh' ? '改进这段（需要 GitHub 账号）' : 'Improve this text (GitHub account required)';
+		const base = editBase + 'test/fixtures/content/';
+		const entry = picked(lang);
+		const topic = page(lang, 'topic', 'understand', 'index.html');
+		for (const slug of ['first-article', 'second-article', 'loose-article']) {
+			const note = pickOf(slug === 'loose-article' ? topic : entry, slug);
+			expect(note).toContain(`href="${base}picks/${lang}/${slug}.md">${label}</a>`);
+		}
+		expect(entry).toContain(`href="${base}${lang}/picked.md">${label}</a>`);
+	});
 
 	it.each(['zh', 'en'])('shows the picks before the body of the %s entry', (lang) => {
 		const html = picked(lang);
@@ -414,10 +443,17 @@ describe('a pick that only one language names', () => {
 		breakEntry(contentDir, 'en', 'picked', (data) => {
 			data.picks = [{ heading: 'Read this one first', items: ['named-in-english'] }];
 		});
+		rewriteEntry(contentDir, 'en', 'picked', (text) => text.split('\n---\n')[0] + '\n---\n  \n');
 
 		const build = buildSite(contentDir);
 		expect(build.ok, build.output).toBe(true);
 		outDir = build.outDir;
+	});
+
+	it('offers only the note for editing when the entry has no body', () => {
+		const html = pageOf(outDir, 'en', 'picked', 'index.html');
+		expect(html.split(editBase)).toHaveLength(2);
+		expect(html).toContain('/picks/en/named-in-english.md"');
 	});
 
 	it('shows it as a pick on no page in the language that names it nowhere', () => {
@@ -913,6 +949,16 @@ describe('the published entries', () => {
 		'what-is-an-agent',
 		'what-it-can-touch',
 	];
+
+	it('links published entries to their Markdown files in the repository', () => {
+		checkEditFiles(publishedOutDir);
+		for (const lang of ['zh', 'en']) {
+			for (const slug of entries) {
+				const html = pageOf(publishedOutDir, lang, slug, 'index.html');
+				expect(html).toContain(`href="${editBase}content/${lang}/${slug}.md"`);
+			}
+		}
+	});
 
 	it.each(entries)('keeps the address of the %s entry', (slug) => {
 		const pages = listPages(publishedOutDir);

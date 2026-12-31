@@ -1,6 +1,7 @@
 import type { Lang } from './entries';
 
 export interface UiLabels {
+	improveText: string;
 	checked: string;
 	sources: string;
 	sourceCount: (count: number) => string;
@@ -73,6 +74,7 @@ export interface UiLabels {
 /** The words the site says to the reader, in the language of the entry. */
 export const UI: Record<Lang, UiLabels> = {
 	zh: {
+		improveText: '改进这段（需要 GitHub 账号）',
 		checked: '最后确认',
 		sources: '出处',
 		sourceCount: (count) => `${count} 个出处`,
@@ -117,6 +119,7 @@ export const UI: Record<Lang, UiLabels> = {
 		gaNoStorage: '这个浏览器不能保存你的选择，所以 Google Analytics 没有开启。',
 	},
 	en: {
+		improveText: 'Improve this text (GitHub account required)',
 		checked: 'Last checked',
 		sources: 'Sources',
 		sourceCount: (count) => `${count} ${count === 1 ? 'source' : 'sources'}`,
