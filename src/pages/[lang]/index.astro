@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { SITE_NAME } from '../../config/site';
 import { LANGS, entryPath, getEntries, languageHomePath } from '../../lib/entries';
-import { UI } from '../../lib/labels';
+import { UI, VOTE_LABELS } from '../../lib/labels';
 import { getPicks } from '../../lib/picks';
 import { getTopics, itemsOfTopic, picksOnNoPage, topicPath } from '../../lib/topics';
 import { byAdded } from '../../lib/validate';
@@ -73,6 +73,15 @@ const ui = UI[lang];
 			</section>
 		)
 	}
+	{/*
+		The list of the most liked picks of the last thirty days. The votes
+		change between two builds, so the browser fills the list when the
+		API answers; without it the list stays hidden.
+	*/}
+	<section id="most-liked" hidden>
+		<h2>{VOTE_LABELS[lang].mostLiked}</h2>
+		<ul></ul>
+	</section>
 	{
 		latest.length > 0 && (
 			<section id="latest">

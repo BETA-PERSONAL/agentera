@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
+import { Window } from 'happy-dom';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -35,6 +36,18 @@ function pageOf(dir: string, ...parts: string[]): string {
 
 function page(...parts: string[]): string {
 	return pageOf(outDir, ...parts);
+}
+
+/**
+ * A built page, as a browser reads it.
+ *
+ * The scripts of the page do not run, so this is the page as it is served:
+ * what the reader sees before any script fills it.
+ */
+function dom(...parts: string[]): Document {
+	const window = new Window({ url: `https://agentera.link/${parts.join('/')}` });
+	window.document.write(page(...parts));
+	return window.document as unknown as Document;
 }
 
 /** The parts of the file name of a page of `listPages`. */
@@ -1490,5 +1503,61 @@ describe('what the host serves beside the pages', () => {
 	it('has the icon every page links to', () => {
 		expect(page('zh', 'index.html')).toContain('href="/favicon.svg"');
 		expect(page('favicon.svg')).toContain('<svg');
+	});
+});
+
+describe('the votes', () => {
+	it('leaves an empty slot for the vote of every pick', () => {
+		const html = page('zh', 'picked', 'index.html');
+		expect(html).toContain('class="vote-slot" data-pick="first-article" hidden');
+		expect(html).toContain('class="vote-slot" data-pick="second-article" hidden');
+		// Without the browser there is no button and no number of votes.
+		// The page is read as a browser reads it, so the script of the
+		// vote does not fill the slot.
+		const doc = dom('zh', 'picked', 'index.html');
+		expect(doc.querySelectorAll('.vote-slot')).toHaveLength(2);
+		expect(doc.querySelector('.vote-button')).toBeNull();
+		expect(doc.querySelector('[aria-pressed]')).toBeNull();
+		expect(doc.querySelector('.vote-count')).toBeNull();
+	});
+
+	it('leaves a hidden list of the most liked picks on the home page', () => {
+		expect(page('zh', 'index.html')).toContain('<section id="most-liked" hidden>');
+		expect(page('zh', 'index.html')).toContain('最近最受欢迎');
+		expect(page('en', 'index.html')).toContain('Most liked lately');
+	});
+
+	it('publishes the picks of the site with the page they are on', () => {
+		const picks = JSON.parse(page('picks.json')) as {
+			slug: string;
+			lang: string;
+			title: string;
+			href: string;
+		}[];
+		expect(picks.length).toBeGreaterThan(0);
+		for (const pick of picks) {
+			expect(pick.title).not.toBe('');
+			const [where, anchor] = pick.href.split('#');
+			expect(where.startsWith(`/${pick.lang}/`)).toBe(true);
+			const html = pageOf(outDir, ...where.replace(/^\//, '').split('/'), 'index.html');
+			expect(html).toContain(`id="${anchor}"`);
+		}
+	});
+
+	it('gives the same name to a pick in both languages, so both share the count', () => {
+		const picks = JSON.parse(page('picks.json')) as {
+			slug: string;
+			lang: string;
+		}[];
+		const zh = picks.filter((pick) => pick.lang === 'zh').map((pick) => pick.slug);
+		const en = picks.filter((pick) => pick.lang === 'en').map((pick) => pick.slug);
+		expect(zh.filter((slug) => en.includes(slug)).length).toBeGreaterThan(0);
+	});
+
+	it('says what a vote keeps, in both languages', () => {
+		expect(page('zh', 'privacy', 'index.html')).toContain('地址本身从不记下');
+		expect(page('zh', 'privacy', 'index.html')).toContain('三十天');
+		expect(page('en', 'privacy', 'index.html')).toContain('The address itself is never kept');
+		expect(page('en', 'privacy', 'index.html')).toContain('thirty days');
 	});
 });

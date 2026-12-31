@@ -117,6 +117,36 @@ export function copyFixtures(): string {
 	return dir;
 }
 
+/**
+ * A fresh copy of the fixture content, with three more picks in each
+ * language.
+ *
+ * The list of the most liked appears only when five picks have three votes,
+ * so a test of that list needs more picks than the fixtures have.
+ */
+export function contentWithMorePicks(): string {
+	const dir = copyFixtures();
+	for (const lang of ['zh', 'en']) {
+		for (const slug of ['third-article', 'fourth-article', 'fifth-article']) {
+			writePick(dir, lang, slug, {
+				title: `Another article: ${slug}`,
+				author: 'D. Writer',
+				url: `https://example.com/${lang}-${slug}`,
+				archive: `https://web.archive.org/web/20261203000000/https://example.com/${lang}-${slug}`,
+				language: 'en',
+				published: '2026-10',
+				topic: 'understand',
+				level: 'anyone',
+				kind: 'opinion',
+				summary: 'It says what an agent is good at.',
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+	}
+	return dir;
+}
+
 /** Copy a directory and everything in it, so the picks travel with the entries. */
 function copyTree(from: string, to: string): void {
 	mkdirSync(to, { recursive: true });

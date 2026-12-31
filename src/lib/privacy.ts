@@ -25,6 +25,11 @@ export interface PrivacyText {
 	/** No accounts and no forms; what a reader writes goes to GitHub. */
 	noAccounts: string;
 	/**
+	 * What a vote keeps: the pick, the day, and a hash that stands for
+	 * the reader — never the address of the reader itself.
+	 */
+	votes: string;
+	/**
 	 * The language the reader picked: it is kept in the browser of the
 	 * device, and it is always rendered, because the site asks for it even
 	 * when it has no Google Analytics ID.
@@ -48,6 +53,8 @@ export const PRIVACY: Record<Lang, PrivacyText> = {
 		googleOff: '本站现在没有使用 Google Analytics。',
 		noAccounts:
 			'本站不设账号，不收邮箱，也没有表单。报告错误和投稿都在 GitHub 上进行，你在那里写的内容是公开的。',
+		votes:
+			'你给一条推荐投票时，站点记下这条推荐、投票的日期，以及一个由这条推荐和你的网络地址算出的哈希值。地址本身从不记下，哈希值里带着这条推荐，所以同一个读者的两次投票彼此也看不出关系。超过三十天的投票会被删掉。',
 		languageChoice:
 			'你在换语言的链接上选过的语言记在这台设备的浏览器里，键名是 agentera:lang，不上传，也不到别的设备上去。下次打开首页时，站点就照着它把你送到那个语言；想换语言，点任何一个换语言的链接就行。',
 		choiceHeading: '你的选择',
@@ -68,6 +75,8 @@ export const PRIVACY: Record<Lang, PrivacyText> = {
 		googleOff: 'This site does not use Google Analytics.',
 		noAccounts:
 			'There are no accounts and no forms, and the site does not ask for your email address. Mistakes are reported and entries are contributed on GitHub, where what you write is public.',
+		votes:
+			'When you vote for a pick, the site keeps the pick, the day of the vote, and a hash made of that pick and your network address. The address itself is never kept, and the hash holds the pick, so the votes of one reader cannot be linked to each other either. A vote older than thirty days is deleted.',
 		languageChoice:
 			'The language you pick with a link that changes the language is kept in the browser on this device, under the key agentera:lang. It is not uploaded, and it does not follow you to another device. The next time you open the front page, the site sends you to that language; to change it, click any link that changes the language.',
 		choiceHeading: 'Your choice',

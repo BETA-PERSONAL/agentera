@@ -33,6 +33,12 @@ const { Content } = await render(raw);
 			</p>
 		)
 	}
+	{/*
+		The slot of the vote. The page is static, so the button is drawn by
+		the browser, and only when the API answers: without it there is
+		no button and no number of votes.
+	*/}
+	<span class="vote-slot" data-pick={pick.slug} hidden></span>
 	<div class="pick-body">
 		<Content />
 	</div>
