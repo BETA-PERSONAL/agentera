@@ -46,3 +46,57 @@
 .pick dd {
 	margin: 0;
 }
+
+/*
+ * The button of the vote.
+ *
+ * The page is static, so the button is drawn by the browser, and only when
+ * the API answers: without it the slot holds nothing and takes no room.
+ *
+ * The button is a real button, so the keyboard works with it, and it says
+ * whether the reader has voted with `aria-pressed`.
+ */
+
+.vote-slot {
+	display: inline-flex;
+	gap: 0.4rem;
+	align-items: baseline;
+	margin: 0.35rem 0;
+}
+
+/* The rule for the state without the browser comes last, so that the
+ * button cannot make the slot visible by itself. */
+.vote-slot[hidden] {
+	display: none;
+}
+
+.vote-button {
+	font: inherit;
+	font-size: 0.9rem;
+	color: var(--fg);
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 0.15rem 0.6rem;
+	cursor: pointer;
+}
+
+.vote-button:hover {
+	border-color: var(--fg);
+}
+
+.vote-button:focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 2px;
+}
+
+/* The reader has voted for this pick. */
+.vote-button[aria-pressed='true'] {
+	border-color: var(--link);
+	color: var(--link);
+}
+
+.vote-count {
+	color: var(--muted);
+	font-size: 0.9rem;
+}

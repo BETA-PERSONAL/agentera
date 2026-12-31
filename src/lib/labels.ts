@@ -158,3 +158,33 @@ export const UI: Record<Lang, UiLabels> = {
 			'This browser cannot keep your choice, so Google Analytics stays off.',
 	},
 };
+
+/** The words of the vote, in the language of the page. */
+export interface VoteLabels {
+	/** The label of the button that votes for a pick. */
+	vote: string;
+	/** The number of votes of a pick. */
+	voteCount: (count: number) => string;
+	/** The heading of the list of the most liked picks on the home page. */
+	mostLiked: string;
+}
+
+/**
+ * The words of the vote.
+ *
+ * They are apart from the other words of the site, because the browser needs
+ * only these ones: the page asks for no script file, and the reader gets no
+ * more script than the vote needs.
+ */
+export const VOTE_LABELS: Record<Lang, VoteLabels> = {
+	zh: {
+		vote: '赞',
+		voteCount: (count) => `${count} 票`,
+		mostLiked: '最近最受欢迎',
+	},
+	en: {
+		vote: 'Vote',
+		voteCount: (count) => `${count} ${count === 1 ? 'vote' : 'votes'}`,
+		mostLiked: 'Most liked lately',
+	},
+};

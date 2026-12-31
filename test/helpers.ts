@@ -10,6 +10,7 @@ import {
 import path from 'node:path';
 
 import { dump as dumpYaml, load as parseYaml } from 'js-yaml';
+import { Window } from 'happy-dom';
 
 export const PROJECT_ROOT = path.resolve(import.meta.dirname, '..');
 export const FIXTURE_CONTENT = path.join(PROJECT_ROOT, 'test/fixtures/content');
@@ -114,6 +115,61 @@ export function buildSite(
 export function copyFixtures(): string {
 	const dir = makeTestTemp('content-');
 	copyTree(FIXTURE_CONTENT, dir);
+	return dir;
+}
+
+/**
+ * A page, in a browser of its own.
+ *
+ * The scripts of the page do not run, so this is the page as it is served:
+ * what the reader sees before any script fills it. A test that wants the
+ * script to run calls the script itself, with the document of this browser.
+ *
+ * The types of happy-dom are not the types of a browser, so the document is
+ * seen as the document of a browser.
+ */
+export function browserPage(
+	html: string,
+	url: string,
+): {
+	document: Document;
+	KeyboardEvent: typeof KeyboardEvent;
+} {
+	const window = new Window({ url });
+	window.document.write(html);
+	return {
+		document: window.document as unknown as Document,
+		KeyboardEvent: window.KeyboardEvent as unknown as typeof KeyboardEvent,
+	};
+}
+
+/**
+ * A fresh copy of the fixture content, with three more picks in each
+ * language.
+ *
+ * The list of the most liked appears only when five picks have three votes,
+ * so a test of that list needs more picks than the fixtures have.
+ */
+export function contentWithMorePicks(): string {
+	const dir = copyFixtures();
+	for (const lang of ['zh', 'en']) {
+		for (const slug of ['third-article', 'fourth-article', 'fifth-article']) {
+			writePick(dir, lang, slug, {
+				title: `Another article: ${slug}`,
+				author: 'D. Writer',
+				url: `https://example.com/${lang}-${slug}`,
+				archive: `https://web.archive.org/web/20261203000000/https://example.com/${lang}-${slug}`,
+				language: 'en',
+				published: '2026-10',
+				topic: 'understand',
+				level: 'anyone',
+				kind: 'opinion',
+				summary: 'It says what an agent is good at.',
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+	}
 	return dir;
 }
 

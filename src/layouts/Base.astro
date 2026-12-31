@@ -499,5 +499,27 @@ const issueUrl = reportUrl(lang, canonical);
 				});
 			})();
 		</script>
+		{/*
+			The script of the votes.
+
+			It is a processed script, so Astro bundles it and writes it
+			into the page: the site asks for no script file.
+
+			What it does:
+
+			- it asks the API once for the votes of the page, and fills
+			  the slot of every pick with a button that says whether the
+			  reader has voted;
+			- it fills the list of the most liked picks of the home page,
+			  when the API has one;
+			- it does nothing at all when the page has no pick and no
+			  list, and nothing when the API does not answer: the page
+			  stays as it was built.
+		*/}
+		<script>
+			import { initVotes } from '../lib/votes-client';
+
+			void initVotes();
+		</script>
 	</body>
 </html>
