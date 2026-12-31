@@ -44,7 +44,7 @@ Filters appear on a list only when it is long enough to need them.
 
 - **On a page**: reading order, set by hand, at most seven picks. An eighth has to replace one. The one that leaves stays in the topic's list and in search. Votes and dates do not change this order.
 - **In a topic**: first "start here", at most five pages chosen by hand in reading order; then the other pages, newest first; then further picks that are on no page, newest first; 30 to a list page.
-- **On the home page**: search, the topics in the order above, the latest additions, the most liked. Never the full list.
+- **On the home page**: search, the topics in the order above, the latest additions, the most liked. Never the full list. An addition is a title and one line; a pick on a page is left out, because the page brings it.
 
 "Newest" is the date we added it (`added`), not the date we last checked it, so a recheck moves nothing.
 

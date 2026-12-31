@@ -212,6 +212,22 @@ export type TopicItem =
 	| { section: 'pick'; pick: Pick };
 
 /**
+ * The picks of a language that are on no page.
+ *
+ * A pick that an entry names is on that page, and the page shows it.
+ */
+export function picksOnNoPage(lang: string, entries: Entry[], picks: Pick[]): Pick[] {
+	const named = new Set<string>();
+	for (const entry of entries) {
+		if (entry.lang !== lang) continue;
+		for (const group of entry.picks) {
+			for (const slug of group.items) named.add(slug);
+		}
+	}
+	return picks.filter((pick) => pick.lang === lang && !named.has(pick.slug));
+}
+
+/**
  * The things a topic holds, in the order of `docs/organisation.md`:
  *
  * - the "start here" pages, in the order of the hand;
@@ -235,16 +251,8 @@ export function itemsOfTopic(
 	const started = new Set(start.map((entry) => entry.slug));
 	const others = pages.filter((entry) => !started.has(entry.slug)).sort(byAdded);
 
-	// A pick that an entry names is on that page, and the page shows it.
-	const named = new Set<string>();
-	for (const entry of entries) {
-		if (entry.lang !== lang) continue;
-		for (const group of entry.picks) {
-			for (const slug of group.items) named.add(slug);
-		}
-	}
-	const loose = picks
-		.filter((pick) => pick.lang === lang && pick.topic === topic.id && !named.has(pick.slug))
+	const loose = picksOnNoPage(lang, entries, picks)
+		.filter((pick) => pick.topic === topic.id)
 		.sort(byAdded);
 
 	return [

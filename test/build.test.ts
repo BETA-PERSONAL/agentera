@@ -618,12 +618,12 @@ describe('a topic with more than thirty things', () => {
 
 	it('shows the latest additions on the home page, not the whole list', () => {
 		const html = many('en', 'index.html');
-		// Forty pages and three picks are in the language; the home page
-		// shows ten of them. They were all added on the same day, so the
-		// file name decides the order.
+		// The language has many more pages and picks on no page; the home
+		// page shows ten of them. They were all added on the same day, so
+		// the file name decides the order.
 		expect(latestItems(html)).toHaveLength(10);
-		expect(html).toContain('/en/page-05/');
-		expect(html).not.toContain('/en/page-06/');
+		expect(html).toContain('/en/page-06/');
+		expect(html).not.toContain('/en/page-07/');
 	});
 
 	it('holds the rest of the topic on the next list page', () => {
@@ -1155,11 +1155,18 @@ describe('the language home', () => {
 		expect(html).toContain('href="/zh/context-window/"');
 	});
 
-	it('shows the whole note of a pick among the latest additions', () => {
+	it('shows a pick on no page as a title and one line', () => {
 		const html = page('zh', 'index.html');
-		expect(html).toContain('id="pick-first-article"');
-		expect(html).toContain('它讲清楚了 agent 和一段普通脚本差在哪里。');
-		expect(html).toContain('里面的例子都是 Python，换别的语言要自己改。');
+		expect(html).toContain('它用一个下午的阅读，说清 agent 擅长什么。');
+		// The rest of the note is on the page of the topic.
+		expect(html).not.toContain('作者自己最长也只跑过一天。');
+		expect(html).not.toContain('id="pick-');
+	});
+
+	it('leaves out a pick that a page already shows', () => {
+		const html = page('zh', 'index.html');
+		expect(html).toContain('href="/zh/picked/"');
+		expect(html).not.toContain('它讲清楚了 agent 和一段普通脚本差在哪里。');
 	});
 });
 
