@@ -196,19 +196,26 @@ export function rewriteEntry(
 }
 
 /**
- * The stylesheet of a built page.
+ * The stylesheets of a built page, in the order the page holds them.
  *
  * Astro keeps a small stylesheet inside the page and writes a big one to a
- * file of its own; the tests read whichever the build produced.
+ * file of its own; the tests read whichever the build produced. A page may
+ * carry more than one — the styles of the site, and the styles of a pick —
+ * so every one of them is read.
  */
 export function readStyles(outDir: string, ...parts: string[]): string {
 	const html = readFileSync(path.join(outDir, ...parts), 'utf8');
-	const linked = /<link rel="stylesheet" href="([^"]+)"/.exec(html);
-	if (linked) {
-		return readFileSync(path.join(outDir, linked[1].replace(/^\//, '')), 'utf8');
+	const styles: string[] = [];
+	for (const match of html.matchAll(
+		/<link rel="stylesheet" href="([^"]+)"\s*\/?>|<style>([\s\S]*?)<\/style>/g,
+	)) {
+		if (match[1] !== undefined) {
+			styles.push(readFileSync(path.join(outDir, match[1].replace(/^\//, '')), 'utf8'));
+		} else {
+			styles.push(match[2] ?? '');
+		}
 	}
-	const inline = /<style>([\s\S]*?)<\/style>/.exec(html);
-	return inline ? inline[1] : '';
+	return styles.join('\n');
 }
 
 /**

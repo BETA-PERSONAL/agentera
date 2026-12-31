@@ -46,6 +46,13 @@ function langOf(file: string): 'zh' | 'en' {
 	return file.startsWith('/en/') ? 'en' : 'zh';
 }
 
+/** The things the "latest additions" of a home page shows. */
+function latestItems(html: string): string[] {
+	const start = html.indexOf('id="latest"');
+	const section = html.slice(start, html.indexOf('</section>', start));
+	return section.match(/<li>/g) ?? [];
+}
+
 /** A build of the fixtures with one entry broken by `mutate`. */
 function buildBroken(mutate: (data: Record<string, unknown>) => void) {
 	const contentDir = copyFixtures();
@@ -353,6 +360,104 @@ describe('the topic pages', () => {
 		expect(html).toContain('href="/en/topic/understand/"');
 		expect(html).toContain('Understand it');
 	});
+
+	it('leaves out a "start here" page that has no translation', () => {
+		// `everyday` is in English only, so the Chinese page of the topic
+		// has no "start here" list at all.
+		const en = page('en', 'topic', 'everyday', 'index.html');
+		expect(en).toContain('Start here');
+		expect(en).toContain('What you can do without writing code');
+		const zh = page('zh', 'topic', 'everyday', 'index.html');
+		expect(zh).not.toContain('Start here');
+		expect(zh).toContain('不写代码的人，一天能做什么');
+	});
+});
+
+describe('a pick that only one language names', () => {
+	// A pick is written for the reader of one language, and a page names
+	// the pick of its own language only. A pick that no page of a language
+	// names is a pick on no page there.
+	const contentDir = copyFixtures();
+	let outDir = '';
+
+	beforeAll(() => {
+		// The pick is in both languages, but only the English page names
+		// it.
+		for (const lang of ['en', 'zh'] as const) {
+			writePick(contentDir, lang, 'named-in-english', {
+				title: lang === 'en' ? 'A work about agents' : '一篇讲 agent 的文章',
+				author: 'A person',
+				url: `https://example.com/named-in-english-${lang}`,
+				archive: `https://web.archive.org/web/1/https://example.com/named-in-english-${lang}`,
+				language: lang,
+				published: '2026-11',
+				topic: 'understand',
+				level: 'user',
+				kind: 'guide',
+				worth: 'Why it is worth reading.',
+				watch: 'What to watch out for.',
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+		breakEntry(contentDir, 'en', 'picked', (data) => {
+			data.picks = [{ heading: 'Read this one first', items: ['named-in-english'] }];
+		});
+
+		const build = buildSite(contentDir);
+		expect(build.ok, build.output).toBe(true);
+		outDir = build.outDir;
+	});
+
+	it('shows it as a pick on no page in the language that names it nowhere', () => {
+		// The English page of `picked` names it, so the English topic page
+		// does not list it again.
+		const en = pageOf(outDir, 'en', 'topic', 'understand', 'index.html');
+		expect(en).not.toContain('id="pick-named-in-english"');
+		// No Chinese page names it, so it is a pick on no page there.
+		const zh = pageOf(outDir, 'zh', 'topic', 'understand', 'index.html');
+		expect(zh).toContain('id="pick-named-in-english"');
+		expect(zh).toContain('Why it is worth reading.');
+	});
+});
+
+describe('the day a thing was added', () => {
+	it('orders a topic by the day it was added, not by the day it was checked', () => {
+		const contentDir = copyFixtures();
+		// The two pages were added in one order and checked in the other.
+		const sources = [
+			{
+				title: 'A source',
+				author: 'A person',
+				url: 'https://example.com/source',
+				archive: 'https://web.archive.org/web/1/https://example.com/source',
+			},
+		];
+		writeEntry(contentDir, 'zh', 'recheck-a', {
+			title: 'Added early, checked late',
+			summary: 'A page of the fixtures.',
+			topic: 'understand',
+			sources,
+			checked: new Date('2026-12-30'),
+			added: new Date('2026-12-01'),
+		});
+		writeEntry(contentDir, 'zh', 'recheck-b', {
+			title: 'Added late, checked early',
+			summary: 'A page of the fixtures.',
+			topic: 'understand',
+			sources,
+			checked: new Date('2026-12-05'),
+			added: new Date('2026-12-20'),
+		});
+
+		const build = buildSite(contentDir);
+		expect(build.ok, build.output).toBe(true);
+		const html = pageOf(build.outDir, 'zh', 'topic', 'understand', 'index.html');
+		// `recheck-b` was added later, so it comes first, even though it was
+		// checked earlier.
+		expect(html.indexOf('/zh/recheck-b/')).toBeGreaterThan(-1);
+		expect(html.indexOf('/zh/recheck-b/')).toBeLessThan(html.indexOf('/zh/recheck-a/'));
+	});
 });
 
 describe('a topic with more than thirty things', () => {
@@ -400,10 +505,12 @@ describe('a topic with more than thirty things', () => {
 
 	it('shows the latest additions on the home page, not the whole list', () => {
 		const html = many('en', 'index.html');
-		// Thirty-eight pages and one pick are in the topic; the home page
-		// shows ten of them.
-		expect(html).toContain('/en/page-09/');
-		expect(html).not.toContain('/en/page-10/');
+		// Forty pages and three picks are in the language; the home page
+		// shows ten of them. They were all added on the same day, so the
+		// file name decides the order.
+		expect(latestItems(html)).toHaveLength(10);
+		expect(html).toContain('/en/page-05/');
+		expect(html).not.toContain('/en/page-06/');
 	});
 
 	it('holds the rest of the topic on the next list page', () => {
@@ -432,6 +539,35 @@ describe('the build that refuses a topic', () => {
 		expect(build.ok).toBe(false);
 		expect(build.output).toContain('what-is-an-agent.md');
 		expect(build.output).toContain('frontmatter.added');
+	});
+
+	it('refuses a page that names a pick the other language has only', () => {
+		const contentDir = copyFixtures();
+		// The pick is in English only.
+		writePick(contentDir, 'en', 'english-only', {
+			title: 'A work in English only',
+			author: 'A person',
+			url: 'https://example.com/english-only',
+			archive: 'https://web.archive.org/web/1/https://example.com/english-only',
+			language: 'en',
+			published: '2026-11',
+			topic: 'understand',
+			level: 'user',
+			kind: 'guide',
+			worth: 'Why it is worth reading.',
+			watch: 'What to watch out for.',
+			checked: new Date('2026-12-30'),
+			added: new Date('2026-12-30'),
+		});
+		breakEntry(contentDir, 'zh', 'picked', (data) => {
+			data.picks = [{ heading: '先读这些', items: ['english-only'] }];
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('english-only');
+		expect(build.output).toContain('is not a pick in zh');
 	});
 
 	it('refuses the retired group of an entry', () => {
@@ -877,6 +1013,13 @@ describe('the language home', () => {
 		const html = page('zh', 'index.html');
 		expect(html).toContain('href="/zh/what-is-an-agent/"');
 		expect(html).toContain('href="/zh/context-window/"');
+	});
+
+	it('shows the whole note of a pick among the latest additions', () => {
+		const html = page('zh', 'index.html');
+		expect(html).toContain('id="pick-first-article"');
+		expect(html).toContain('它讲清楚了 agent 和一段普通脚本差在哪里。');
+		expect(html).toContain('里面的例子都是 Python，换别的语言要自己改。');
 	});
 });
 
