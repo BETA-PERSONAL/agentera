@@ -1,0 +1,17 @@
+---
+import path from 'node:path';
+
+import { REPO_URL } from '../config/site';
+import type { Lang } from '../lib/entries';
+import { UI } from '../lib/labels';
+
+interface Props {
+	file: string;
+	lang: Lang;
+}
+
+const { file, lang } = Astro.props;
+const source = path.relative(process.cwd(), file).split(path.sep).map(encodeURIComponent).join('/');
+---
+
+<p class="meta"><a href={`${REPO_URL}/edit/master/${source}`}>{UI[lang].improveText}</a></p>

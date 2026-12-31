@@ -1,6 +1,7 @@
 ---
 import { getEntry, render } from 'astro:content';
 
+import EditLink from './EditLink.astro';
 import { formatDate } from '../lib/entries';
 import { UI } from '../lib/labels';
 import type { Pick } from '../lib/picks';
@@ -49,4 +50,5 @@ const { Content } = await render(raw);
 			)
 		}
 	</dl>
+	<EditLink file={pick.file} lang={pick.lang} />
 </article>
