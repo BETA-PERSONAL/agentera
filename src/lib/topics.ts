@@ -4,6 +4,7 @@ import { TOPICS_FILE } from '../config/content';
 import {
 	byAdded,
 	formatErrors,
+	isMissing,
 	MAX_START_PAGES,
 	slugOf,
 	type EntryRecord,
@@ -38,12 +39,6 @@ export const ITEMS_PER_PAGE = 30;
 /** The file of the topics, as it should be named in an error. */
 function topicsFile(): string {
 	return TOPICS_FILE.replace(/\/+$/, '').replace(/^\.\//, '');
-}
-
-/** A field that is not there at all, or there and empty. */
-function isMissing(value: unknown): boolean {
-	if (value === undefined || value === null) return true;
-	return typeof value === 'string' && value.trim() === '';
 }
 
 /**
@@ -263,7 +258,8 @@ export function itemsOfTopic(
  * The rules of the "start here" pages of a topic:
  *
  * - a topic puts at most five pages in front, in the order they are read;
- * - every one of them is a page of that topic.
+ * - every one of them is a page of that topic, in every language that has
+ *   it.
  *
  * The pages of a topic are written in both languages, and a page that has
  * no translation yet is left out of the list of the language that has no
@@ -294,11 +290,17 @@ export function validateTopicPages(topics: Topic[], entries: EntryRecord[]): Val
 				});
 				continue;
 			}
-			if (!pages.some((entry) => entry.data.topic === topic.id)) {
+			// Every language that has the page must put it in the same
+			// topic: a page in two topics is a page in none of them, and
+			// the one that matches would hide the other.
+			const elsewhere = pages.filter((entry) => entry.data.topic !== topic.id);
+			if (elsewhere.length > 0) {
 				errors.push({
 					file,
 					field,
-					message: `"${slug}" is not a page of the topic "${topic.id}"`,
+					message: `"${slug}" is not a page of the topic "${topic.id}" in every language: ${elsewhere
+						.map((entry) => entry.file)
+						.join(', ')}`,
 				});
 			}
 		}

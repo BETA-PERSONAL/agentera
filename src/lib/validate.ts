@@ -147,7 +147,7 @@ export function must<T>(value: T | undefined | null, file: string, field: string
 }
 
 /** A field that is not there at all, or there and empty. */
-function isMissing(value: unknown): boolean {
+export function isMissing(value: unknown): boolean {
 	if (value === undefined || value === null) return true;
 	return typeof value === 'string' && value.trim() === '';
 }

@@ -53,6 +53,17 @@ function latestItems(html: string): string[] {
 	return section.match(/<li>/g) ?? [];
 }
 
+/** The date of each item of a feed, by the link of the item. */
+function feedDates(feed: string): Map<string, string> {
+	const dates = new Map<string, string>();
+	for (const item of feed.match(/<item>[\s\S]*?<\/item>/g) ?? []) {
+		const link = /<link>([^<]+)<\/link>/.exec(item)?.[1];
+		const date = /<pubDate>([^<]+)<\/pubDate>/.exec(item)?.[1];
+		if (link && date) dates.set(link, date);
+	}
+	return dates;
+}
+
 /** A build of the fixtures with one entry broken by `mutate`. */
 function buildBroken(mutate: (data: Record<string, unknown>) => void) {
 	const contentDir = copyFixtures();
@@ -460,6 +471,107 @@ describe('the day a thing was added', () => {
 	});
 });
 
+describe('the order of a topic', () => {
+	// The order of a topic is the order of the hand for the pages of "start
+	// here", and the day a thing was added for the rest. A topic with one
+	// page of "start here" and one pick on no page cannot tell the two
+	// apart.
+	const contentDir = copyFixtures();
+	let outDir = '';
+
+	beforeAll(() => {
+		// Two pages of "start here", in the order the hand puts them. The
+		// file names go the other way, so a list that sorts them by name
+		// shows them the wrong way round.
+		breakTopics(contentDir, (topics) => {
+			const topic = topics.topics.find((candidate) => candidate.id === 'everyday');
+			topic!.start = ['zeta-start', 'alpha-start'];
+		});
+		const sources = [
+			{
+				title: 'A source',
+				author: 'A person',
+				url: 'https://example.com/source',
+				archive: 'https://web.archive.org/web/1/https://example.com/source',
+			},
+		];
+		for (const slug of ['zeta-start', 'alpha-start']) {
+			writeEntry(contentDir, 'zh', slug, {
+				title: `The page ${slug}`,
+				summary: 'A page of the fixtures.',
+				topic: 'everyday',
+				sources,
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+		// Four picks on no page: one newer, two on the same day, and one
+		// older. The two of the same day fall back to the file name.
+		for (const [slug, added] of [
+			['loose-new', '2026-12-20'],
+			['loose-tie-a', '2026-12-10'],
+			['loose-tie-b', '2026-12-10'],
+			['loose-old', '2026-01-01'],
+		]) {
+			writePick(contentDir, 'zh', slug, {
+				title: `The pick ${slug}`,
+				author: 'A person',
+				url: `https://example.com/${slug}`,
+				archive: `https://web.archive.org/web/1/https://example.com/${slug}`,
+				language: 'zh',
+				published: '2026-11',
+				topic: 'everyday',
+				level: 'user',
+				kind: 'guide',
+				worth: 'Why it is worth reading.',
+				watch: 'What to watch out for.',
+				checked: new Date('2026-12-30'),
+				added: new Date(added),
+			});
+		}
+		// Enough things for a second list page.
+		for (let index = 0; index < 26; index += 1) {
+			writeEntry(contentDir, 'zh', `filler-${String(index).padStart(2, '0')}`, {
+				title: `Filler ${index}`,
+				summary: 'A page of the fixtures.',
+				topic: 'everyday',
+				sources,
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+
+		const build = buildSite(contentDir);
+		expect(build.ok, build.output).toBe(true);
+		outDir = build.outDir;
+	});
+
+	const topicPage = (...parts: string[]) => pageOf(outDir, 'zh', 'topic', 'everyday', ...parts);
+
+	it('puts the pages of "start here" in the order of the hand', () => {
+		const html = topicPage('index.html');
+		expect(html.indexOf('/zh/zeta-start/')).toBeGreaterThan(-1);
+		expect(html.indexOf('/zh/zeta-start/')).toBeLessThan(html.indexOf('/zh/alpha-start/'));
+	});
+
+	it('puts the picks on no page newest first, and the file name settles a tie', () => {
+		// The newest pick is the last thing on the first list page.
+		const first = topicPage('index.html');
+		expect(first.indexOf('id="pick-loose-new"')).toBeGreaterThan(-1);
+		expect(first).not.toContain('id="pick-loose-tie-a"');
+		// The rest are on the next list page: the two of the same day
+		// first, by their file names, and the oldest last.
+		const second = topicPage('page', '2', 'index.html');
+		expect(second.indexOf('id="pick-loose-tie-a"')).toBeGreaterThan(-1);
+		expect(second.indexOf('id="pick-loose-tie-a"')).toBeLessThan(
+			second.indexOf('id="pick-loose-tie-b"'),
+		);
+		expect(second.indexOf('id="pick-loose-tie-b"')).toBeLessThan(
+			second.indexOf('id="pick-loose-old"'),
+		);
+	});
+});
+
 describe('a topic with more than thirty things', () => {
 	// The topic pages of the site will hold thousands of things, so the
 	// thirty of a list page have to be enough to write a test with.
@@ -707,6 +819,28 @@ describe('the build that refuses a topic', () => {
 		expect(build.ok).toBe(false);
 		expect(build.output).toContain('topics.json');
 		expect(build.output).toContain('first-terminal-agent');
+	});
+
+	it('refuses a start page whose translation is in another topic', () => {
+		const contentDir = copyFixtures();
+		// The English page of `what-is-an-agent` is in the topic
+		// `understand`, the Chinese one in the topic `choose`. The English
+		// one matches, so the Chinese one would vanish from the list of the
+		// topic without a word.
+		breakEntry(contentDir, 'zh', 'what-is-an-agent', (data) => {
+			data.topic = 'choose';
+		});
+		breakTopics(contentDir, (topics) => {
+			const topic = topics.topics.find((candidate) => candidate.id === 'understand');
+			topic!.start = ['what-is-an-agent'];
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('topics.json');
+		expect(build.output).toContain('what-is-an-agent');
+		expect(build.output).toContain('zh/what-is-an-agent.md');
 	});
 
 	it('refuses the same address twice in one language', () => {
@@ -1210,8 +1344,16 @@ describe('the feed of a language', () => {
 		// The page that was added last comes first.
 		expect(feed.indexOf('/zh/what-is-an-agent/')).toBeLessThan(feed.indexOf('/zh/context-window/'));
 		// The date of an item is the day it was added, not the day it was
-		// last checked.
-		expect(feed).toContain('<pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>');
+		// last checked. The two pages carry their two dates the other way
+		// round, so the date of an item has to be read inside the item of
+		// that link.
+		const dates = feedDates(feed);
+		expect(dates.get('https://agentera.link/zh/what-is-an-agent/')).toBe(
+			'Wed, 30 Dec 2026 00:00:00 GMT',
+		);
+		expect(dates.get('https://agentera.link/zh/context-window/')).toBe(
+			'Thu, 01 Jan 2026 00:00:00 GMT',
+		);
 	});
 
 	it('never carries the body of an entry', () => {
