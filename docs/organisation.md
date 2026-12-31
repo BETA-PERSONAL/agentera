@@ -14,11 +14,11 @@ Every page and every pick has exactly one topic: the one a reader would look und
 
 | id | Topic | Holds |
 |---|---|---|
-| `understand` | 懂它 / Understand it | what an agent is, context, hallucination, how models work |
-| `choose` | 选哪个，花多少 / Choose and pay | comparing products, subscriptions, quotas, cheap and local models |
-| `start` | 头几步 / First steps | installing, the first task |
-| `ask` | 把话说清楚 / Ask well | goals, prompts, managing the context |
-| `teach` | 立规矩，加本事 / Teach it | CLAUDE.md and AGENTS.md, memory, skills, MCP, hooks |
+| `understand` | 概念和原理 / Understand it | what an agent is, context, hallucination, how models work |
+| `choose` | 什么值得买 / Choose and pay | comparing products, subscriptions, quotas, cheap and local models |
+| `start` | 现在就上手 / First steps | installing, the first task |
+| `ask` | 问对问题 / Ask well | goals, prompts, managing the context |
+| `teach` | 宪法技能及围栏 / Teach it | CLAUDE.md and AGENTS.md, memory, skills, MCP, hooks |
 | `everyday` | 不写代码也能用 / Without code | office work, study, research, life |
 | `code` | 用它写代码 / Code with it | workflow, large projects, experience |
 | `check` | 查它做得对不对 / Check its work | tests, review, evaluation |
