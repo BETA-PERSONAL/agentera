@@ -133,6 +133,8 @@ describe('the button of the vote', () => {
 			'.vote-slot[data-pick="first-article"] .vote-count',
 		);
 		expect(shown?.textContent).toBe('3 票');
+		// The number stands after the button, as it does after a click.
+		expect(shown?.previousElementSibling?.className).toBe('vote-button');
 
 		const hidden = window.document.querySelector(
 			'.vote-slot[data-pick="second-article"] .vote-count',
