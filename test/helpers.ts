@@ -85,6 +85,8 @@ export function buildSite(
 		AGENTERA_CONTENT_DIR: contentDir,
 		// The picks of the test live beside the entries of the test.
 		AGENTERA_PICKS_DIR: path.join(contentDir, 'picks'),
+		// The topics of the test live beside the entries of the test.
+		AGENTERA_TOPICS_FILE: path.join(contentDir, 'topics.json'),
 		AGENTERA_OUT_DIR: target,
 		AGENTERA_CACHE_DIR: cacheDir,
 		AGENTERA_GA_MEASUREMENT_ID: '',
@@ -150,6 +152,37 @@ export function breakEntry(
 	return file;
 }
 
+/** One topic of the file of the topics, as a test changes it. */
+export interface TopicFile {
+	topics: { id: string; name: { zh: string; en: string }; start: string[] }[];
+}
+
+/**
+ * Change the file of the topics of a content directory.
+ *
+ * The topics live beside the entries of the content, in `topics.json`.
+ */
+export function breakTopics(
+	contentDir: string,
+	mutate: (topics: TopicFile) => void,
+): string {
+	const file = path.join(contentDir, 'topics.json');
+	const topics = JSON.parse(readFileSync(file, 'utf8')) as TopicFile;
+	mutate(topics);
+	writeFileSync(file, `${JSON.stringify(topics, null, 2)}\n`);
+	return file;
+}
+
+/** Write a pick with the given front matter into the picks of a content directory. */
+export function writePick(
+	contentDir: string,
+	lang: string,
+	slug: string,
+	data: Record<string, unknown>,
+): string {
+	return writeEntry(path.join(contentDir, 'picks'), lang, slug, data);
+}
+
 /** Change the raw text of one entry in a content directory. */
 export function rewriteEntry(
 	contentDir: string,
@@ -163,19 +196,26 @@ export function rewriteEntry(
 }
 
 /**
- * The stylesheet of a built page.
+ * The stylesheets of a built page, in the order the page holds them.
  *
  * Astro keeps a small stylesheet inside the page and writes a big one to a
- * file of its own; the tests read whichever the build produced.
+ * file of its own; the tests read whichever the build produced. A page may
+ * carry more than one — the styles of the site, and the styles of a pick —
+ * so every one of them is read.
  */
 export function readStyles(outDir: string, ...parts: string[]): string {
 	const html = readFileSync(path.join(outDir, ...parts), 'utf8');
-	const linked = /<link rel="stylesheet" href="([^"]+)"/.exec(html);
-	if (linked) {
-		return readFileSync(path.join(outDir, linked[1].replace(/^\//, '')), 'utf8');
+	const styles: string[] = [];
+	for (const match of html.matchAll(
+		/<link rel="stylesheet" href="([^"]+)"\s*\/?>|<style>([\s\S]*?)<\/style>/g,
+	)) {
+		if (match[1] !== undefined) {
+			styles.push(readFileSync(path.join(outDir, match[1].replace(/^\//, '')), 'utf8'));
+		} else {
+			styles.push(match[2] ?? '');
+		}
 	}
-	const inline = /<style>([\s\S]*?)<\/style>/.exec(html);
-	return inline ? inline[1] : '';
+	return styles.join('\n');
 }
 
 /**

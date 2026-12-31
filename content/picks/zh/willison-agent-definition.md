@@ -5,6 +5,10 @@ url: https://simonwillison.net/2025/Sep/18/agents/
 archive: https://web.archive.org/web/20261220074111/https://simonwillison.net/2025/Sep/18/agents/
 language: en
 published: 2025-09
+topic: understand
+level: anyone
+kind: opinion
+added: 2026-12-31
 worth: "文章提醒你，别人嘴里的 agent 可能是另一回事。生意人说的 agent，常常是“顶替员工的 AI”，作者觉得那还是科幻。"
 watch: "文中批评 OpenAI 说法不一，说的是 2025 年的产品。"
 checked: 2026-12-31

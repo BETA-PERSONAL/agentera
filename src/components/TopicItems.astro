@@ -1,0 +1,62 @@
+---
+import Pick from './Pick.astro';
+import { entryPath } from '../lib/entries';
+import { UI } from '../lib/labels';
+import type { TopicItem } from '../lib/topics';
+
+interface Props {
+	/** The things a topic holds, in the order of `docs/organisation.md`. */
+	items: TopicItem[];
+	lang: 'zh' | 'en';
+}
+
+const { items, lang } = Astro.props;
+const ui = UI[lang];
+
+const start = items.filter((item) => item.section === 'start');
+const pages = items.filter((item) => item.section === 'page');
+const loose = items.filter((item) => item.section === 'pick');
+---
+
+{
+	start.length > 0 && (
+		<section id="start">
+			<h2>{ui.startHere}</h2>
+			<ul>
+				{start.map((item) => (
+					<li>
+						<a href={entryPath(item.entry.lang, item.entry.slug)}>{item.entry.title}</a>
+						<div class="meta">{item.entry.summary}</div>
+					</li>
+				))}
+			</ul>
+		</section>
+	)
+}
+
+{
+	pages.length > 0 && (
+		<section id="pages">
+			<h2>{ui.otherPages}</h2>
+			<ul>
+				{pages.map((item) => (
+					<li>
+						<a href={entryPath(item.entry.lang, item.entry.slug)}>{item.entry.title}</a>
+						<div class="meta">{item.entry.summary}</div>
+					</li>
+				))}
+			</ul>
+		</section>
+	)
+}
+
+{
+	loose.length > 0 && (
+		<section id="picks">
+			<h2>{ui.loosePicks}</h2>
+			{loose.map((item) => (
+				<Pick pick={item.pick} />
+			))}
+		</section>
+	)
+}

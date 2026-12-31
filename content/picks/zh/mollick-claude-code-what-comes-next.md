@@ -5,6 +5,10 @@ url: https://www.oneusefulthing.org/p/claude-code-and-what-comes-next
 archive: https://web.archive.org/web/20261101232918/https://www.oneusefulthing.org/p/claude-code-and-what-comes-next
 language: en
 published: 2026-01
+topic: everyday
+level: anyone
+kind: case
+added: 2026-12-31
 worth: "记忆装满了怎么办、“技能”是什么，文中分别拿《记忆碎片》和《黑客帝国》打比方，外行也能听懂。"
 watch: "这门生意并没有真卖过，能不能每月赚 1000 美元只是作者的猜测。agent 做的网站上还有编造的宣传语和假评价，作者自己写明了。文中说要常用它，每月至少花 20 美元（2026 年 1 月）。"
 checked: 2026-12-31

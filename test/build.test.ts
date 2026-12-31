@@ -7,6 +7,7 @@ import {
 	FIXTURE_CONTENT,
 	PROJECT_ROOT,
 	breakEntry,
+	breakTopics,
 	buildSite,
 	contrastRatio,
 	copyFixtures,
@@ -15,6 +16,8 @@ import {
 	readStyles,
 	readThemeVariables,
 	rewriteEntry,
+	writeEntry,
+	writePick,
 } from './helpers';
 
 let outDir = '';
@@ -42,6 +45,24 @@ function parts(file: string): string[] {
 /** The language of a page, from its path. The front page and the 404 page are in Chinese. */
 function langOf(file: string): 'zh' | 'en' {
 	return file.startsWith('/en/') ? 'en' : 'zh';
+}
+
+/** The things the "latest additions" of a home page shows. */
+function latestItems(html: string): string[] {
+	const start = html.indexOf('id="latest"');
+	const section = html.slice(start, html.indexOf('</section>', start));
+	return section.match(/<li>/g) ?? [];
+}
+
+/** The date of each item of a feed, by the link of the item. */
+function feedDates(feed: string): Map<string, string> {
+	const dates = new Map<string, string>();
+	for (const item of feed.match(/<item>[\s\S]*?<\/item>/g) ?? []) {
+		const link = /<link>([^<]+)<\/link>/.exec(item)?.[1];
+		const date = /<pubDate>([^<]+)<\/pubDate>/.exec(item)?.[1];
+		if (link && date) dates.set(link, date);
+	}
+	return dates;
 }
 
 /** A build of the fixtures with one entry broken by `mutate`. */
@@ -309,6 +330,571 @@ describe('the build that refuses', () => {
 	});
 });
 
+describe('the topic pages', () => {
+	it('puts the "start here" pages first, then the other pages, then the picks on no page', () => {
+		const html = page('zh', 'topic', 'understand', 'index.html');
+		const start = html.indexOf('/zh/what-is-an-agent/');
+		const other = html.indexOf('/zh/context-window/');
+		const pick = html.indexOf('id="pick-loose-article"');
+		expect(start).toBeGreaterThan(-1);
+		expect(start).toBeLessThan(other);
+		expect(other).toBeLessThan(pick);
+	});
+
+	it('shows the whole note of a pick that is on no page', () => {
+		const html = page('zh', 'topic', 'understand', 'index.html');
+		expect(html).toContain('id="pick-loose-article"');
+		expect(html).toContain('它用一个下午的阅读，说清 agent 擅长什么。');
+		expect(html).toContain('作者自己最长也只跑过一天。');
+		expect(html).toContain('一篇还没有被站内任何页面推荐的文章。');
+	});
+
+	it('shows no pick that a page of the site already shows', () => {
+		// `first-article` is on the page of the entry `picked`.
+		const html = page('zh', 'topic', 'understand', 'index.html');
+		expect(html).not.toContain('id="pick-first-article"');
+	});
+
+	it('has no page in a language where the topic has nothing', () => {
+		// `safety` has a page in English only.
+		expect(() => page('zh', 'topic', 'safety', 'index.html')).toThrow();
+	});
+
+	it('sends the language switch to the same topic, or to the home of that language', () => {
+		expect(page('zh', 'topic', 'understand', 'index.html')).toContain('href="/en/topic/understand/"');
+		const one = page('en', 'topic', 'safety', 'index.html');
+		expect(one).toContain('href="/zh/"');
+		expect(one).not.toContain('href="/zh/topic/safety/"');
+	});
+
+	it('shows the topic of an entry and links to the page of the topic', () => {
+		const html = page('en', 'what-is-an-agent', 'index.html');
+		expect(html).toContain('href="/en/topic/understand/"');
+		expect(html).toContain('Understand it');
+	});
+
+	it('leaves out a "start here" page that has no translation', () => {
+		// `everyday` is in English only, so the Chinese page of the topic
+		// has no "start here" list at all.
+		const en = page('en', 'topic', 'everyday', 'index.html');
+		expect(en).toContain('Start here');
+		expect(en).toContain('What you can do without writing code');
+		const zh = page('zh', 'topic', 'everyday', 'index.html');
+		expect(zh).not.toContain('Start here');
+		expect(zh).toContain('不写代码的人，一天能做什么');
+	});
+});
+
+describe('a pick that only one language names', () => {
+	// A pick is written for the reader of one language, and a page names
+	// the pick of its own language only. A pick that no page of a language
+	// names is a pick on no page there.
+	const contentDir = copyFixtures();
+	let outDir = '';
+
+	beforeAll(() => {
+		// The pick is in both languages, but only the English page names
+		// it.
+		for (const lang of ['en', 'zh'] as const) {
+			writePick(contentDir, lang, 'named-in-english', {
+				title: lang === 'en' ? 'A work about agents' : '一篇讲 agent 的文章',
+				author: 'A person',
+				url: `https://example.com/named-in-english-${lang}`,
+				archive: `https://web.archive.org/web/1/https://example.com/named-in-english-${lang}`,
+				language: lang,
+				published: '2026-11',
+				topic: 'understand',
+				level: 'user',
+				kind: 'guide',
+				worth: 'Why it is worth reading.',
+				watch: 'What to watch out for.',
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+		breakEntry(contentDir, 'en', 'picked', (data) => {
+			data.picks = [{ heading: 'Read this one first', items: ['named-in-english'] }];
+		});
+
+		const build = buildSite(contentDir);
+		expect(build.ok, build.output).toBe(true);
+		outDir = build.outDir;
+	});
+
+	it('shows it as a pick on no page in the language that names it nowhere', () => {
+		// The English page of `picked` names it, so the English topic page
+		// does not list it again.
+		const en = pageOf(outDir, 'en', 'topic', 'understand', 'index.html');
+		expect(en).not.toContain('id="pick-named-in-english"');
+		// No Chinese page names it, so it is a pick on no page there.
+		const zh = pageOf(outDir, 'zh', 'topic', 'understand', 'index.html');
+		expect(zh).toContain('id="pick-named-in-english"');
+		expect(zh).toContain('Why it is worth reading.');
+	});
+});
+
+describe('the day a thing was added', () => {
+	it('orders a topic by the day it was added, not by the day it was checked', () => {
+		const contentDir = copyFixtures();
+		// The two pages were added in one order and checked in the other.
+		const sources = [
+			{
+				title: 'A source',
+				author: 'A person',
+				url: 'https://example.com/source',
+				archive: 'https://web.archive.org/web/1/https://example.com/source',
+			},
+		];
+		writeEntry(contentDir, 'zh', 'recheck-a', {
+			title: 'Added early, checked late',
+			summary: 'A page of the fixtures.',
+			topic: 'understand',
+			sources,
+			checked: new Date('2026-12-30'),
+			added: new Date('2026-12-01'),
+		});
+		writeEntry(contentDir, 'zh', 'recheck-b', {
+			title: 'Added late, checked early',
+			summary: 'A page of the fixtures.',
+			topic: 'understand',
+			sources,
+			checked: new Date('2026-12-05'),
+			added: new Date('2026-12-20'),
+		});
+
+		const build = buildSite(contentDir);
+		expect(build.ok, build.output).toBe(true);
+		const html = pageOf(build.outDir, 'zh', 'topic', 'understand', 'index.html');
+		// `recheck-b` was added later, so it comes first, even though it was
+		// checked earlier.
+		expect(html.indexOf('/zh/recheck-b/')).toBeGreaterThan(-1);
+		expect(html.indexOf('/zh/recheck-b/')).toBeLessThan(html.indexOf('/zh/recheck-a/'));
+	});
+});
+
+describe('the order of a topic', () => {
+	// The order of a topic is the order of the hand for the pages of "start
+	// here", and the day a thing was added for the rest. A topic with one
+	// page of "start here" and one pick on no page cannot tell the two
+	// apart.
+	const contentDir = copyFixtures();
+	let outDir = '';
+
+	beforeAll(() => {
+		// Two pages of "start here", in the order the hand puts them. The
+		// file names go the other way, so a list that sorts them by name
+		// shows them the wrong way round.
+		breakTopics(contentDir, (topics) => {
+			const topic = topics.topics.find((candidate) => candidate.id === 'everyday');
+			topic!.start = ['zeta-start', 'alpha-start'];
+		});
+		const sources = [
+			{
+				title: 'A source',
+				author: 'A person',
+				url: 'https://example.com/source',
+				archive: 'https://web.archive.org/web/1/https://example.com/source',
+			},
+		];
+		for (const slug of ['zeta-start', 'alpha-start']) {
+			writeEntry(contentDir, 'zh', slug, {
+				title: `The page ${slug}`,
+				summary: 'A page of the fixtures.',
+				topic: 'everyday',
+				sources,
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+		// Four picks on no page: one newer, two on the same day, and one
+		// older. The two of the same day fall back to the file name.
+		for (const [slug, added] of [
+			['loose-new', '2026-12-20'],
+			['loose-tie-a', '2026-12-10'],
+			['loose-tie-b', '2026-12-10'],
+			['loose-old', '2026-01-01'],
+		]) {
+			writePick(contentDir, 'zh', slug, {
+				title: `The pick ${slug}`,
+				author: 'A person',
+				url: `https://example.com/${slug}`,
+				archive: `https://web.archive.org/web/1/https://example.com/${slug}`,
+				language: 'zh',
+				published: '2026-11',
+				topic: 'everyday',
+				level: 'user',
+				kind: 'guide',
+				worth: 'Why it is worth reading.',
+				watch: 'What to watch out for.',
+				checked: new Date('2026-12-30'),
+				added: new Date(added),
+			});
+		}
+		// Enough things for a second list page.
+		for (let index = 0; index < 26; index += 1) {
+			writeEntry(contentDir, 'zh', `filler-${String(index).padStart(2, '0')}`, {
+				title: `Filler ${index}`,
+				summary: 'A page of the fixtures.',
+				topic: 'everyday',
+				sources,
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+
+		const build = buildSite(contentDir);
+		expect(build.ok, build.output).toBe(true);
+		outDir = build.outDir;
+	});
+
+	const topicPage = (...parts: string[]) => pageOf(outDir, 'zh', 'topic', 'everyday', ...parts);
+
+	it('puts the pages of "start here" in the order of the hand', () => {
+		const html = topicPage('index.html');
+		expect(html.indexOf('/zh/zeta-start/')).toBeGreaterThan(-1);
+		expect(html.indexOf('/zh/zeta-start/')).toBeLessThan(html.indexOf('/zh/alpha-start/'));
+	});
+
+	it('puts the picks on no page newest first, and the file name settles a tie', () => {
+		// The newest pick is the last thing on the first list page.
+		const first = topicPage('index.html');
+		expect(first.indexOf('id="pick-loose-new"')).toBeGreaterThan(-1);
+		expect(first).not.toContain('id="pick-loose-tie-a"');
+		// The rest are on the next list page: the two of the same day
+		// first, by their file names, and the oldest last.
+		const second = topicPage('page', '2', 'index.html');
+		expect(second.indexOf('id="pick-loose-tie-a"')).toBeGreaterThan(-1);
+		expect(second.indexOf('id="pick-loose-tie-a"')).toBeLessThan(
+			second.indexOf('id="pick-loose-tie-b"'),
+		);
+		expect(second.indexOf('id="pick-loose-tie-b"')).toBeLessThan(
+			second.indexOf('id="pick-loose-old"'),
+		);
+	});
+});
+
+describe('a topic with more than thirty things', () => {
+	// The topic pages of the site will hold thousands of things, so the
+	// thirty of a list page have to be enough to write a test with.
+	const contentDir = copyFixtures();
+	let manyOutDir = '';
+
+	beforeAll(() => {
+		for (let index = 0; index < 35; index += 1) {
+			writeEntry(contentDir, 'en', `page-${String(index).padStart(2, '0')}`, {
+				title: `Page ${index}`,
+				summary: 'A page of the fixtures.',
+				topic: 'understand',
+				sources: [
+					{
+						title: 'A source',
+						author: 'A person',
+						url: 'https://example.com/source',
+						archive: 'https://web.archive.org/web/1/https://example.com/source',
+					},
+				],
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+		const build = buildSite(contentDir);
+		expect(build.ok, build.output).toBe(true);
+		manyOutDir = build.outDir;
+	});
+
+	const many = (...parts: string[]) => pageOf(manyOutDir, ...parts);
+
+	it('holds the first thirty things on the page of the topic', () => {
+		const html = many('en', 'topic', 'understand', 'index.html');
+		// The "start here" page comes first, then the other pages in the
+		// order of their file names, because they were all added on the
+		// same day.
+		expect(html.indexOf('/en/what-is-an-agent/')).toBeLessThan(html.indexOf('/en/page-00/'));
+		expect(html.indexOf('/en/page-00/')).toBeLessThan(html.indexOf('/en/page-01/'));
+		expect(html).toContain('href="/en/topic/understand/page/2/"');
+		expect(html).toContain('/en/page-28/');
+		expect(html).not.toContain('/en/page-29/');
+	});
+
+	it('shows the latest additions on the home page, not the whole list', () => {
+		const html = many('en', 'index.html');
+		// Forty pages and three picks are in the language; the home page
+		// shows ten of them. They were all added on the same day, so the
+		// file name decides the order.
+		expect(latestItems(html)).toHaveLength(10);
+		expect(html).toContain('/en/page-05/');
+		expect(html).not.toContain('/en/page-06/');
+	});
+
+	it('holds the rest of the topic on the next list page', () => {
+		const html = many('en', 'topic', 'understand', 'page', '2', 'index.html');
+		expect(html).toContain('/en/page-29/');
+		expect(html).toContain('/en/page-34/');
+		expect(html).toContain('id="pick-loose-article"');
+		expect(html).not.toContain('/en/page-28/');
+	});
+});
+
+describe('the build that refuses a topic', () => {
+	it('refuses an entry of an unknown topic', () => {
+		const build = buildBroken((data) => {
+			data.topic = 'whatever';
+		});
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('what-is-an-agent.md');
+		expect(build.output).toContain('frontmatter.topic');
+	});
+
+	it('refuses an entry without the day it was added', () => {
+		const build = buildBroken((data) => {
+			delete data.added;
+		});
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('what-is-an-agent.md');
+		expect(build.output).toContain('frontmatter.added');
+	});
+
+	it('refuses a page that names a pick the other language has only', () => {
+		const contentDir = copyFixtures();
+		// The pick is in English only.
+		writePick(contentDir, 'en', 'english-only', {
+			title: 'A work in English only',
+			author: 'A person',
+			url: 'https://example.com/english-only',
+			archive: 'https://web.archive.org/web/1/https://example.com/english-only',
+			language: 'en',
+			published: '2026-11',
+			topic: 'understand',
+			level: 'user',
+			kind: 'guide',
+			worth: 'Why it is worth reading.',
+			watch: 'What to watch out for.',
+			checked: new Date('2026-12-30'),
+			added: new Date('2026-12-30'),
+		});
+		breakEntry(contentDir, 'zh', 'picked', (data) => {
+			data.picks = [{ heading: '先读这些', items: ['english-only'] }];
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('english-only');
+		expect(build.output).toContain('is not a pick in zh');
+	});
+
+	it('refuses the retired group of an entry', () => {
+		const build = buildBroken((data) => {
+			data.group = 'basics';
+		});
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('what-is-an-agent.md');
+		expect(build.output).toContain('group');
+	});
+
+	it('refuses a pick of an unknown level', () => {
+		const contentDir = copyFixtures();
+		breakEntry(path.join(contentDir, 'picks'), 'zh', 'first-article', (data) => {
+			data.level = 'wizard';
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('first-article.md');
+		expect(build.output).toContain('frontmatter.level');
+	});
+
+	it('refuses a pick of an unknown kind', () => {
+		const contentDir = copyFixtures();
+		breakEntry(path.join(contentDir, 'picks'), 'zh', 'first-article', (data) => {
+			data.kind = 'blogpost';
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('first-article.md');
+		expect(build.output).toContain('frontmatter.kind');
+	});
+
+	it('refuses a pick of an unknown topic', () => {
+		const contentDir = copyFixtures();
+		breakEntry(path.join(contentDir, 'picks'), 'zh', 'first-article', (data) => {
+			data.topic = 'whatever';
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('first-article.md');
+		expect(build.output).toContain('frontmatter.topic');
+	});
+
+	it('refuses a pick without the day it was added', () => {
+		const contentDir = copyFixtures();
+		breakEntry(path.join(contentDir, 'picks'), 'zh', 'first-article', (data) => {
+			delete data.added;
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('first-article.md');
+		expect(build.output).toContain('frontmatter.added');
+	});
+
+	it('refuses a page that names more than seven picks', () => {
+		const contentDir = copyFixtures();
+		const items = Array.from({ length: 8 }, (_, index) => `pick-${index}`);
+		for (const item of items) {
+			writePick(contentDir, 'zh', item, {
+				title: `A work ${item}`,
+				author: 'A person',
+				url: `https://example.com/${item}`,
+				archive: `https://web.archive.org/web/1/https://example.com/${item}`,
+				language: 'zh',
+				published: '2026-11',
+				topic: 'understand',
+				level: 'user',
+				kind: 'guide',
+				worth: 'Why it is worth reading.',
+				watch: 'What to watch out for.',
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+		breakEntry(contentDir, 'zh', 'picked', (data) => {
+			data.picks = [{ heading: '先读这些', items }];
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('picked.md');
+		expect(build.output).toContain('frontmatter.picks');
+		expect(build.output).toContain('at most 7 picks');
+	});
+
+	it('refuses a topic that puts more than five pages in front', () => {
+		const contentDir = copyFixtures();
+		for (const slug of ['page-a', 'page-b', 'page-c']) {
+			writeEntry(contentDir, 'zh', slug, {
+				title: 'A page',
+				summary: 'A page of the fixtures.',
+				topic: 'understand',
+				sources: [
+					{
+						title: 'A source',
+						author: 'A person',
+						url: 'https://example.com/source',
+						archive: 'https://web.archive.org/web/1/https://example.com/source',
+					},
+				],
+				checked: new Date('2026-12-30'),
+				added: new Date('2026-12-30'),
+			});
+		}
+		breakTopics(contentDir, (topics) => {
+			const topic = topics.topics.find((candidate) => candidate.id === 'understand');
+			topic!.start = ['what-is-an-agent', 'context-window', 'picked', 'page-a', 'page-b', 'page-c'];
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('topics.json');
+		expect(build.output).toContain('at most 5');
+	});
+
+	it('refuses a start page that is a page of another topic', () => {
+		const contentDir = copyFixtures();
+		breakTopics(contentDir, (topics) => {
+			const topic = topics.topics.find((candidate) => candidate.id === 'understand');
+			// `first-terminal-agent` belongs to the topic `start`.
+			topic!.start = ['first-terminal-agent'];
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('topics.json');
+		expect(build.output).toContain('first-terminal-agent');
+	});
+
+	it('refuses a start page whose translation is in another topic', () => {
+		const contentDir = copyFixtures();
+		// The English page of `what-is-an-agent` is in the topic
+		// `understand`, the Chinese one in the topic `choose`. The English
+		// one matches, so the Chinese one would vanish from the list of the
+		// topic without a word.
+		breakEntry(contentDir, 'zh', 'what-is-an-agent', (data) => {
+			data.topic = 'choose';
+		});
+		breakTopics(contentDir, (topics) => {
+			const topic = topics.topics.find((candidate) => candidate.id === 'understand');
+			topic!.start = ['what-is-an-agent'];
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('topics.json');
+		expect(build.output).toContain('what-is-an-agent');
+		expect(build.output).toContain('zh/what-is-an-agent.md');
+	});
+
+	it('refuses the same address twice in one language', () => {
+		const contentDir = copyFixtures();
+		writePick(contentDir, 'zh', 'the-same-again', {
+			title: 'The same work',
+			author: 'A. Writer',
+			url: 'https://example.com/first-article',
+			archive: 'https://web.archive.org/web/1/https://example.com/first-article',
+			language: 'en',
+			published: '2026-11',
+			topic: 'understand',
+			level: 'user',
+			kind: 'guide',
+			worth: 'Why it is worth reading.',
+			watch: 'What to watch out for.',
+			checked: new Date('2026-12-30'),
+			added: new Date('2026-12-30'),
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('the-same-again.md');
+		expect(build.output).toContain('frontmatter.url');
+	});
+
+	it('refuses an entry named "topic", because the topic pages have that name', () => {
+		const contentDir = copyFixtures();
+		writeEntry(contentDir, 'zh', 'topic', {
+			title: '主题',
+			summary: '主题',
+			topic: 'understand',
+			sources: [
+				{
+					title: 'A source',
+					author: 'A person',
+					url: 'https://example.com/source',
+					archive: 'https://web.archive.org/web/1/https://example.com/source',
+				},
+			],
+			checked: new Date('2026-12-30'),
+			added: new Date('2026-12-30'),
+		});
+
+		const build = buildSite(contentDir);
+
+		expect(build.ok).toBe(false);
+		expect(build.output).toContain('topic.md');
+		expect(build.output).toContain('file name');
+	});
+});
+
 describe('the published entries', () => {
 	// The site of the repository, not the fixtures.
 	const published = path.join(PROJECT_ROOT, 'content');
@@ -321,6 +907,13 @@ describe('the published entries', () => {
 	});
 
 	const withoutPicks = ['check-done', 'context-window', 'tokens-and-quota', 'what-it-can-touch'];
+
+	it.each([...withoutPicks, 'what-is-an-agent'])('keeps the address of the %s entry', (slug) => {
+		const pages = listPages(publishedOutDir);
+		for (const lang of ['zh', 'en']) {
+			expect(pages).toContain(`/${lang}/${slug}/index.html`);
+		}
+	});
 
 	it.each(withoutPicks)('shows nothing of the picks on the %s entry', (slug) => {
 		for (const lang of ['zh', 'en']) {
@@ -547,14 +1140,26 @@ describe('the stylesheet', () => {
 });
 
 describe('the language home', () => {
-	it('lists the groups in outline order', () => {
+	it('lists the topics that have content, in the order of the file', () => {
 		const html = page('zh', 'index.html');
-		expect(html.indexOf('基础')).toBeLessThan(html.indexOf('起步'));
+		expect(html).toContain('href="/zh/topic/understand/"');
+		expect(html).toContain('href="/zh/topic/start/"');
+		// A topic without content in this language has no page here.
+		expect(html).not.toContain('href="/zh/topic/safety/"');
+		expect(html.indexOf('/zh/topic/understand/')).toBeLessThan(html.indexOf('/zh/topic/start/'));
 	});
 
-	it('lists the entries of a group in reading order, not in file name order', () => {
+	it('lists the latest additions', () => {
 		const html = page('zh', 'index.html');
-		expect(html.indexOf('/zh/what-is-an-agent/')).toBeLessThan(html.indexOf('/zh/context-window/'));
+		expect(html).toContain('href="/zh/what-is-an-agent/"');
+		expect(html).toContain('href="/zh/context-window/"');
+	});
+
+	it('shows the whole note of a pick among the latest additions', () => {
+		const html = page('zh', 'index.html');
+		expect(html).toContain('id="pick-first-article"');
+		expect(html).toContain('它讲清楚了 agent 和一段普通脚本差在哪里。');
+		expect(html).toContain('里面的例子都是 Python，换别的语言要自己改。');
 	});
 });
 
@@ -568,6 +1173,14 @@ describe('the site', () => {
 	it('has a sitemap', () => {
 		const sitemap = page('sitemap-0.xml');
 		expect(sitemap).toContain('https://agentera.link/zh/what-is-an-agent/');
+	});
+
+	it('has the topic pages in the sitemap', () => {
+		const sitemap = page('sitemap-0.xml');
+		expect(sitemap).toContain('https://agentera.link/zh/topic/understand/');
+		expect(sitemap).toContain('https://agentera.link/en/topic/start/');
+		// A topic without content in a language has no page there.
+		expect(sitemap).not.toContain('https://agentera.link/zh/topic/safety/');
 	});
 
 	it('runs only the script it ships, and loads nothing from another server', () => {
@@ -719,6 +1332,36 @@ describe('the feed of a language', () => {
 		expect(feed).toContain('<link>https://agentera.link/zh/what-is-an-agent/</link>');
 	});
 
+	it('orders the items by the day they were added, and dates them by it', () => {
+		const contentDir = copyFixtures();
+		breakEntry(contentDir, 'zh', 'what-is-an-agent', (data) => {
+			data.checked = new Date('2026-01-01');
+			data.added = new Date('2026-12-30');
+		});
+		breakEntry(contentDir, 'zh', 'context-window', (data) => {
+			data.checked = new Date('2026-12-30');
+			data.added = new Date('2026-01-01');
+		});
+
+		const build = buildSite(contentDir);
+		expect(build.ok, build.output).toBe(true);
+
+		const feed = pageOf(build.outDir, 'zh', 'rss.xml');
+		// The page that was added last comes first.
+		expect(feed.indexOf('/zh/what-is-an-agent/')).toBeLessThan(feed.indexOf('/zh/context-window/'));
+		// The date of an item is the day it was added, not the day it was
+		// last checked. The two pages carry their two dates the other way
+		// round, so the date of an item has to be read inside the item of
+		// that link.
+		const dates = feedDates(feed);
+		expect(dates.get('https://agentera.link/zh/what-is-an-agent/')).toBe(
+			'Wed, 30 Dec 2026 00:00:00 GMT',
+		);
+		expect(dates.get('https://agentera.link/zh/context-window/')).toBe(
+			'Thu, 01 Jan 2026 00:00:00 GMT',
+		);
+	});
+
 	it('never carries the body of an entry', () => {
 		for (const lang of ['zh', 'en']) {
 			const feed = page(lang, 'rss.xml');
@@ -756,13 +1399,13 @@ describe('the build', () => {
 		expect(build.output).toContain('frontmatter.checked');
 	});
 
-	it('fails and names the file and the field when an entry has an unknown group', () => {
+	it('fails and names the file and the field when an entry has an unknown topic', () => {
 		const build = buildBroken((data) => {
-			data.group = 'whatever';
+			data.topic = 'whatever';
 		});
 		expect(build.ok).toBe(false);
 		expect(build.output).toContain('what-is-an-agent.md');
-		expect(build.output).toContain('frontmatter.group');
+		expect(build.output).toContain('frontmatter.topic');
 	});
 
 	it('fails and names the file and the field when a related entry does not exist', () => {

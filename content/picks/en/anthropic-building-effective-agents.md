@@ -5,6 +5,10 @@ url: https://www.anthropic.com/engineering/building-effective-agents
 archive: https://web.archive.org/web/20261019054858/https://www.anthropic.com/engineering/building-effective-agents
 language: en
 published: 2024-12
+topic: build
+level: coder
+kind: explainer
+added: 2026-12-31
 worth: "Anthropic sells models, yet its authors tell you to start with the simplest solution, which may mean building no agent at all, because better results often cost extra time and money."
 watch: "A note added later says that much of the tooling has changed since December 2024, and points to Anthropic's own Managed Agents."
 checked: 2026-12-31

@@ -1,8 +1,7 @@
 ---
 title: agent 能动你的什么：文件、命令、账号
 summary: 你在同一个终端里能碰到的，agent 基本都能碰到，再减去工具和系统拦下的那部分；拦它的是权限设置，不是它的自觉。
-group: basics
-order: 6
+topic: safety
 sources:
   - title: Security
     author: Anthropic（Claude Code 文档）
@@ -21,6 +20,7 @@ sources:
     url: https://code.claude.com/docs/en/sandboxing
     archive: https://web.archive.org/web/20261228054732/https://code.claude.com/docs/en/sandboxing
 checked: 2026-12-30
+added: 2026-12-30
 related: [what-is-an-agent, check-done]
 ---
 

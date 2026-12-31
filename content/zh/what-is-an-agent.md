@@ -1,8 +1,7 @@
 ---
 title: "什么是 agent：和聊天机器人差在哪"
 summary: "聊天机器人是你问一句，它答一句。agent 是你给它一个目标，它自己动手，看了结果再走下一步，直到办完，或者卡住了来问你。"
-group: basics
-order: 1
+topic: understand
 picks:
   - heading: "先读这一篇"
     items: [willison-agent-definition]
@@ -13,6 +12,7 @@ picks:
   - heading: "正在想要不要用 agent"
     items: [anthropic-building-effective-agents]
 checked: 2026-12-31
+added: 2026-12-30
 related: [context-window, check-done]
 ---
 

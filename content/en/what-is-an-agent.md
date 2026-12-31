@@ -1,8 +1,7 @@
 ---
 title: "What is an agent, and how is it different from a chatbot?"
 summary: "With a chatbot, you ask a question and get one answer back. With an agent, you give it a goal, and it takes actions on its own, checks the results, and keeps going until the job is done or it gets stuck and asks you."
-group: basics
-order: 1
+topic: understand
 picks:
   - heading: "Read this one first"
     items: [willison-agent-definition]
@@ -13,6 +12,7 @@ picks:
   - heading: "You wonder whether you need an agent"
     items: [anthropic-building-effective-agents]
 checked: 2026-12-31
+added: 2026-12-30
 related: [context-window, check-done]
 ---
 

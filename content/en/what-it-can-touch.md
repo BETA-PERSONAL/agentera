@@ -1,8 +1,7 @@
 ---
 title: "What can an agent touch? Files, commands and accounts"
 summary: Roughly whatever you can reach from the same terminal, minus what the tool or the system blocks. What holds it back is the permission settings, not its good sense.
-group: basics
-order: 6
+topic: safety
 sources:
   - title: Security
     author: Anthropic (Claude Code docs)
@@ -21,6 +20,7 @@ sources:
     url: https://code.claude.com/docs/en/sandboxing
     archive: https://web.archive.org/web/20261228054732/https://code.claude.com/docs/en/sandboxing
 checked: 2026-12-30
+added: 2026-12-30
 related: [what-is-an-agent, check-done]
 ---
 
