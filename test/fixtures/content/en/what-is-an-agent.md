@@ -1,14 +1,14 @@
 ---
 title: What an agent is, and how it differs from a chatbot
 summary: A chatbot answers; an agent does the work until it is done.
-group: basics
-order: 1
+topic: understand
 sources:
   - title: Building effective agents
     author: Anthropic
     url: https://www.anthropic.com/engineering/building-effective-agents
     archive: https://web.archive.org/web/20261019054858/https://www.anthropic.com/engineering/building-effective-agents
 checked: 2026-12-30
+added: 2026-12-30
 related: [first-terminal-agent]
 ---
 

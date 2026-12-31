@@ -1,8 +1,7 @@
 ---
 title: 上下文窗口：它为何聊着聊着就忘了
 summary: 模型一次只能看到有限的文字；对话越长，早先的细节越容易被压缩、丢掉或看漏。
-group: basics
-order: 3
+topic: understand
 sources:
   - title: Context windows
     author: Anthropic
@@ -13,6 +12,7 @@ sources:
     url: https://code.claude.com/docs/en/how-claude-code-works
     archive: https://web.archive.org/web/20261223162111/https://code.claude.com/docs/en/how-claude-code-works
 checked: 2026-12-30
+added: 2026-12-30
 related: [what-is-an-agent, check-done, tokens-and-quota]
 ---
 

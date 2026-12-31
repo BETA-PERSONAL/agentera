@@ -1,14 +1,14 @@
 ---
 title: 装好第一个终端 agent（Windows、Mac、Linux）
 summary: 装一个能在终端里干活的 agent，然后交给它一件小事。
-group: start
-order: 9
+topic: start
 sources:
   - title: Claude Code quickstart
     author: Anthropic
     url: https://code.claude.com/docs/en/quickstart
     archive: https://web.archive.org/web/20261223162111/https://code.claude.com/docs/en/quickstart
 checked: 2026-12-30
+added: 2026-12-30
 related: [what-is-an-agent]
 ---
 

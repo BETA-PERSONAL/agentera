@@ -1,0 +1,93 @@
+---
+import Base from '../../../layouts/Base.astro';
+import TopicItems from '../../../components/TopicItems.astro';
+import { LANGS, getEntries, languageHomePath } from '../../../lib/entries';
+import { UI } from '../../../lib/labels';
+import { getPicks } from '../../../lib/picks';
+import {
+	getTopics,
+	itemsOfTopic,
+	ITEMS_PER_PAGE,
+	topicPagePath,
+	topicPath,
+} from '../../../lib/topics';
+// The styles of a pick, as a file of their own. A topic that shows no pick
+// does not ask for them.
+import picksCss from '../../../styles/picks.css?url';
+
+export async function getStaticPaths() {
+	const topics = getTopics();
+	const entries = await getEntries();
+	const picks = await getPicks();
+
+	const paths = [];
+	for (const lang of LANGS) {
+		for (const topic of topics) {
+			// A topic without content in a language has no page there.
+			if (itemsOfTopic(topic, lang, entries, picks).length === 0) continue;
+			paths.push({ params: { lang, id: topic.id } });
+		}
+	}
+	return paths;
+}
+
+const lang = Astro.params.lang as 'zh' | 'en';
+const id = Astro.params.id as string;
+const other = lang === 'zh' ? 'en' : 'zh';
+
+const topic = getTopics().find((candidate) => candidate.id === id);
+if (!topic) {
+	throw new Error(`${id} is not a topic of this site`);
+}
+
+const entries = await getEntries();
+const picks = await getPicks();
+const items = itemsOfTopic(topic, lang, entries, picks);
+// Thirty things to a list page; the rest of the topic is on the next one.
+const shown = items.slice(0, ITEMS_PER_PAGE);
+const next = items.length > ITEMS_PER_PAGE ? topicPagePath(lang, id, 2) : undefined;
+
+// The language switch goes to the same topic in the other language, and to
+// the home of that language when the topic has nothing there.
+const switchTo =
+	itemsOfTopic(topic, other, entries, picks).length > 0
+		? { lang: other, path: topicPath(other, id) }
+		: { lang: other, path: languageHomePath(other) };
+
+const alternates = LANGS.filter(
+	(candidate) =>
+		candidate !== lang && itemsOfTopic(topic, candidate, entries, picks).length > 0,
+).map((candidate) => ({ lang: candidate, path: topicPath(candidate, id) }));
+
+const ui = UI[lang];
+---
+
+<Base
+	title={topic.name[lang]}
+	description={topic.description[lang]}
+	lang={lang}
+	path={topicPath(lang, id)}
+	alternates={alternates}
+	feeds={[{ lang, path: `/${lang}/rss.xml` }]}
+	switchTo={switchTo}
+>
+	{
+		shown.some((item) => item.section === 'pick') && (
+			<Fragment slot="head">
+				<link rel="stylesheet" href={picksCss} />
+			</Fragment>
+		)
+	}
+	<h1>{topic.name[lang]}</h1>
+	<p class="lede">{topic.description[lang]}</p>
+
+	<TopicItems items={shown} lang={lang} />
+
+	{
+		next && (
+			<p class="meta">
+				<a href={next}>{ui.more}</a>
+			</p>
+		)
+	}
+</Base>

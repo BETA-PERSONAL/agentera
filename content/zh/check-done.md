@@ -1,14 +1,14 @@
 ---
 title: 它说“做完了”，怎么查
 summary: 别信“做完了”这三个字，要它拿出证据，再从外面看一眼真东西。
-group: safety
-order: 24
+topic: check
 sources:
   - title: Best practices for Claude Code
     author: Anthropic
     url: https://code.claude.com/docs/en/best-practices
     archive: https://web.archive.org/web/20261225071307/https://code.claude.com/docs/en/best-practices
 checked: 2026-12-30
+added: 2026-12-30
 related: [what-is-an-agent, context-window]
 ---
 

@@ -9,18 +9,34 @@
  * the same way.
  */
 
-export const GROUPS = ['basics', 'start', 'daily', 'safety', 'many'] as const;
-
-export type Group = (typeof GROUPS)[number];
-
 /**
  * The file names the pages of the site already use. An entry of one of these
- * names would fight the page for the same address.
+ * names would fight the page for the same address: `topic` is the folder of
+ * the topic pages, `/<lang>/topic/<id>/`.
  */
-export const RESERVED_SLUGS = ['about', 'privacy'] as const;
+export const RESERVED_SLUGS = ['about', 'privacy', 'topic'] as const;
 
 /** The languages a work may be written in. */
 export const PICK_LANGUAGES = ['zh', 'en'] as const;
+
+/** The reader a pick is written for. */
+export const PICK_LEVELS = ['anyone', 'user', 'coder'] as const;
+
+/** The kind of work a pick names. */
+export const PICK_KINDS = [
+	'explainer',
+	'guide',
+	'case',
+	'test',
+	'opinion',
+	'reference',
+] as const;
+
+/** How many picks one page may hold. */
+export const MAX_PICKS_PER_PAGE = 7;
+
+/** How many pages one topic may put in front, as "start here". */
+export const MAX_START_PAGES = 5;
 
 export interface Source {
 	title: string;
@@ -39,12 +55,14 @@ export interface PickGroup {
 export interface EntryData {
 	title?: string;
 	summary?: string;
-	group?: string;
+	/** The topic the entry belongs to. */
+	topic?: string;
 	sources?: Source[];
 	picks?: PickGroup[];
 	checked?: Date;
 	related?: string[];
-	order?: number;
+	/** The day the entry was added to the site. */
+	added?: Date;
 }
 
 /** One entry as the validator sees it: where it lives and what it says. */
@@ -74,6 +92,14 @@ export interface PickData {
 	language?: string;
 	/** The month the work was published, as `YYYY-MM`. */
 	published?: string;
+	/** The topic the pick belongs to. */
+	topic?: string;
+	/** The reader the pick is written for. */
+	level?: string;
+	/** The kind of work the pick names. */
+	kind?: string;
+	/** The day the pick was added to the site. */
+	added?: Date;
 	worth?: string;
 	watch?: string;
 	checked?: Date;
@@ -121,9 +147,22 @@ export function must<T>(value: T | undefined | null, file: string, field: string
 }
 
 /** A field that is not there at all, or there and empty. */
-function isMissing(value: unknown): boolean {
+export function isMissing(value: unknown): boolean {
 	if (value === undefined || value === null) return true;
 	return typeof value === 'string' && value.trim() === '';
+}
+
+/**
+ * Newest first, as `docs/organisation.md` says: "newest" is the day we
+ * added it, not the day we last checked it, so a recheck moves nothing.
+ *
+ * The same day falls back to the file name, so that the order of a list
+ * never moves by itself.
+ */
+export function byAdded(a: { added: Date; slug: string }, b: { added: Date; slug: string }): number {
+	const byDate = b.added.getTime() - a.added.getTime();
+	if (byDate !== 0) return byDate;
+	return a.slug.localeCompare(b.slug);
 }
 
 /**
@@ -150,9 +189,12 @@ const PICK_REQUIREMENTS: { field: keyof PickData; message: string }[] = [
  *
  * - the nine fields above are all there;
  * - the language of the work is one we know;
- * - the month of the work is written as `YYYY-MM`.
+ * - the month of the work is written as `YYYY-MM`;
+ * - the topic is one we know, and so are the level and the kind;
+ * - the day the pick was added is there;
+ * - the address of the work is not used twice in one language.
  */
-export function validatePicks(picks: PickRecord[]): ValidationError[] {
+export function validatePicks(picks: PickRecord[], topicIds: string[]): ValidationError[] {
 	const errors: ValidationError[] = [];
 
 	for (const pick of picks) {
@@ -166,6 +208,38 @@ export function validatePicks(picks: PickRecord[]): ValidationError[] {
 					message,
 				});
 			}
+		}
+
+		if (!data.added) {
+			errors.push({
+				file: pick.file,
+				field: 'frontmatter.added',
+				message: 'a pick needs the day it was added to the site',
+			});
+		}
+
+		if (data.topic !== undefined && !topicIds.includes(data.topic)) {
+			errors.push({
+				file: pick.file,
+				field: 'frontmatter.topic',
+				message: `unknown topic "${data.topic}", expected one of ${topicIds.join(', ')}`,
+			});
+		}
+
+		if (data.level !== undefined && !(PICK_LEVELS as readonly string[]).includes(data.level)) {
+			errors.push({
+				file: pick.file,
+				field: 'frontmatter.level',
+				message: `unknown level "${data.level}", expected one of ${PICK_LEVELS.join(', ')}`,
+			});
+		}
+
+		if (data.kind !== undefined && !(PICK_KINDS as readonly string[]).includes(data.kind)) {
+			errors.push({
+				file: pick.file,
+				field: 'frontmatter.kind',
+				message: `unknown kind "${data.kind}", expected one of ${PICK_KINDS.join(', ')}`,
+			});
 		}
 
 		if (
@@ -188,6 +262,29 @@ export function validatePicks(picks: PickRecord[]): ValidationError[] {
 		}
 	}
 
+	// One original, one pick: the same address is not used twice in one
+	// language.
+	const urlsByLang = new Map<string, Map<string, string>>();
+	for (const pick of picks) {
+		if (!pick.data.url) continue;
+		const lang = langOf(pick.id);
+		let urls = urlsByLang.get(lang);
+		if (!urls) {
+			urls = new Map<string, string>();
+			urlsByLang.set(lang, urls);
+		}
+		const first = urls.get(pick.data.url);
+		if (first === undefined) {
+			urls.set(pick.data.url, pick.file);
+			continue;
+		}
+		errors.push({
+			file: pick.file,
+			field: 'frontmatter.url',
+			message: `the same address is used twice in ${lang}, first in ${first}`,
+		});
+	}
+
 	return errors;
 }
 
@@ -196,14 +293,17 @@ export function validatePicks(picks: PickRecord[]): ValidationError[] {
  *
  * - an entry has at least one source or at least one pick;
  * - somebody confirmed the entry on a date;
- * - the group is one of the five known groups;
+ * - the topic is one of the known topics;
+ * - the day the entry was added is there;
+ * - a page holds at most seven picks;
  * - every related name is an entry of the same language;
  * - every pick an entry names is a pick of the same language, and is named
  *   only once.
  */
 export function validateEntries(
 	entries: EntryRecord[],
-	picks: PickRecord[] = [],
+	picks: PickRecord[],
+	topicIds: string[],
 ): ValidationError[] {
 	const errors: ValidationError[] = [];
 	const slugsByLang = new Map<string, Set<string>>();
@@ -254,11 +354,29 @@ export function validateEntries(
 			});
 		}
 
-		if (!data.group || !(GROUPS as readonly string[]).includes(data.group)) {
+		if (!data.added) {
 			errors.push({
 				file: entry.file,
-				field: 'frontmatter.group',
-				message: `unknown group "${data.group ?? ''}", expected one of ${GROUPS.join(', ')}`,
+				field: 'frontmatter.added',
+				message: 'an entry needs the day it was added to the site',
+			});
+		}
+
+		if (!data.topic || !topicIds.includes(data.topic)) {
+			errors.push({
+				file: entry.file,
+				field: 'frontmatter.topic',
+				message: `unknown topic "${data.topic ?? ''}", expected one of ${topicIds.join(', ')}`,
+			});
+		}
+
+		// A page holds at most seven picks: an eighth has to replace one.
+		const picks = (data.picks ?? []).reduce((total, group) => total + group.items.length, 0);
+		if (picks > MAX_PICKS_PER_PAGE) {
+			errors.push({
+				file: entry.file,
+				field: 'frontmatter.picks',
+				message: `a page holds at most ${MAX_PICKS_PER_PAGE} picks, this one names ${picks}`,
 			});
 		}
 

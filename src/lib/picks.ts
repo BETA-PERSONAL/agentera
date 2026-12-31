@@ -13,6 +13,7 @@ import {
 	type PickData,
 	type PickRecord,
 } from './validate';
+import { getTopics } from './topics';
 import { typographic } from './typography';
 
 import type { Entry, Lang } from './entries';
@@ -39,6 +40,14 @@ export interface Pick {
 	language: string;
 	/** The month the work was published, as `YYYY-MM`. */
 	published: string;
+	/** The topic the pick belongs to. */
+	topic: string;
+	/** The reader the pick is written for. */
+	level: string;
+	/** The kind of work the pick names. */
+	kind: string;
+	/** The day the pick was added to the site. */
+	added: Date;
 	/** Why the work is worth reading. */
 	worth: string;
 	/** What to watch out for in the work. */
@@ -90,7 +99,11 @@ export async function getPickRecords(): Promise<PickRecord[]> {
 export async function getPicks(): Promise<Pick[]> {
 	const records = await getPickRecords();
 
-	const errors = validatePicks(records);
+	// The topics are read here as well, so that a pick of an unknown topic
+	// stops the build with every other pick.
+	const topicIds = getTopics().map((topic) => topic.id);
+
+	const errors = validatePicks(records, topicIds);
 	if (errors.length > 0) {
 		throw new Error(formatErrors(errors, 'picks'));
 	}
@@ -112,6 +125,10 @@ export async function getPicks(): Promise<Pick[]> {
 			archive: must(data.archive, file, 'frontmatter.archive'),
 			language: must(data.language, file, 'frontmatter.language'),
 			published: must(data.published, file, 'frontmatter.published'),
+			topic: must(data.topic, file, 'frontmatter.topic'),
+			level: must(data.level, file, 'frontmatter.level'),
+			kind: must(data.kind, file, 'frontmatter.kind'),
+			added: must(data.added, file, 'frontmatter.added'),
 			worth: typographic(must(data.worth, file, 'frontmatter.worth')),
 			watch: typographic(must(data.watch, file, 'frontmatter.watch')),
 			checked: must(data.checked, file, 'frontmatter.checked'),

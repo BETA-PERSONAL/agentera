@@ -1,8 +1,7 @@
 ---
 title: token 与额度：你的钱花在哪里
 summary: 长会话里，约 95% 的 token 是 agent 把整段对话重读一遍，按价钱算却只占四成左右；只问一两句的短会话里，最大的一笔是开头写缓存，占六成多。订阅额度怎么折算，官方没有公开。
-group: basics
-order: 4
+topic: choose
 sources:
   - title: Pricing
     author: Anthropic（Claude API 文档）
@@ -33,6 +32,7 @@ sources:
     url: https://www.danmercede.com/guides/where-claude-code-usage-goes
     archive: https://web.archive.org/web/20261026071832/https://www.danmercede.com/guides/where-claude-code-usage-goes
 checked: 2026-12-30
+added: 2026-12-30
 related: [context-window, what-is-an-agent]
 ---
 

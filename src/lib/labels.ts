@@ -7,6 +7,24 @@ export interface UiLabels {
 	archive: string;
 	related: string;
 	otherLanguage: string;
+	/** The heading of the topics on the home page. */
+	topics: string;
+	/** The label of the topic of an entry. */
+	topic: string;
+	/** The heading of the pages a topic puts in front. */
+	startHere: string;
+	/** The heading of the other pages of a topic. */
+	otherPages: string;
+	/** The heading of the picks of a topic that are on no page. */
+	loosePicks: string;
+	/** The heading of the latest additions on the home page. */
+	latest: string;
+	/** The day something was added to the site. */
+	added: string;
+	/** The link to the next list page of a topic. */
+	more: string;
+	/** Which list page of a topic this is. */
+	pageOf: (page: number) => string;
 	/** The works an entry recommends. */
 	picks: string;
 	/** The number of picks, in the facts line. */
@@ -61,6 +79,15 @@ export const UI: Record<Lang, UiLabels> = {
 		archive: '存档',
 		related: '相关条目',
 		otherLanguage: 'English',
+		topics: '主题',
+		topic: '主题',
+		startHere: '从这里开始',
+		otherPages: '其他页面',
+		loosePicks: '还没有页面的推荐',
+		latest: '最新加入',
+		added: '加入日期',
+		more: '更多',
+		pageOf: (page) => `第 ${page} 页`,
 		picks: '推荐',
 		pickCount: (count) => `${count} 个推荐`,
 		worth: '值得读的理由',
@@ -105,6 +132,15 @@ export const UI: Record<Lang, UiLabels> = {
 			language === 'zh' ? 'Chinese' : language === 'en' ? 'English' : language,
 		related: 'Related entries',
 		otherLanguage: '中文',
+		topics: 'Topics',
+		topic: 'Topic',
+		startHere: 'Start here',
+		otherPages: 'Other pages',
+		loosePicks: 'Picks on no page',
+		latest: 'Latest additions',
+		added: 'Added',
+		more: 'More',
+		pageOf: (page) => `Page ${page}`,
 		intro:
 			'An encyclopedia of AI and agents for people who want to use agents better or know them better. Every entry links to its source and shows the day it was last checked.',
 		homeTitle: 'AI and agents, explained plainly',

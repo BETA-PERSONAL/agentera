@@ -1,0 +1,112 @@
+{
+  "topics": [
+    {
+      "id": "understand",
+      "name": { "zh": "懂它", "en": "Understand it" },
+      "description": {
+        "zh": "agent 是什么、上下文、幻觉、模型怎么工作。",
+        "en": "What an agent is, context, hallucination, how models work."
+      },
+      "start": ["what-is-an-agent"]
+    },
+    {
+      "id": "choose",
+      "name": { "zh": "选哪个，花多少", "en": "Choose and pay" },
+      "description": {
+        "zh": "比较各家产品、订阅和额度，便宜的和本地的模型够用到什么程度。",
+        "en": "Comparing products, subscriptions and quotas, and how far cheap and local models go."
+      },
+      "start": []
+    },
+    {
+      "id": "start",
+      "name": { "zh": "头几步", "en": "First steps" },
+      "description": {
+        "zh": "装好它，交给它第一件事。",
+        "en": "Installing it, and the first task to hand over."
+      },
+      "start": ["first-terminal-agent"]
+    },
+    {
+      "id": "ask",
+      "name": { "zh": "把话说清楚", "en": "Ask well" },
+      "description": {
+        "zh": "目标、提示词、上下文怎么管。",
+        "en": "Goals, prompts, managing the context."
+      },
+      "start": []
+    },
+    {
+      "id": "teach",
+      "name": { "zh": "立规矩，加本事", "en": "Teach it" },
+      "description": {
+        "zh": "CLAUDE.md 与 AGENTS.md、记忆、技能、MCP、钩子。",
+        "en": "CLAUDE.md and AGENTS.md, memory, skills, MCP, hooks."
+      },
+      "start": []
+    },
+    {
+      "id": "everyday",
+      "name": { "zh": "不写代码也能用", "en": "Without code" },
+      "description": {
+        "zh": "办公、学习、研究、生活里的事。",
+        "en": "Office work, study, research, life."
+      },
+      "start": ["everyday"]
+    },
+    {
+      "id": "code",
+      "name": { "zh": "用它写代码", "en": "Code with it" },
+      "description": {
+        "zh": "工作流、大项目、真实的经验。",
+        "en": "Workflow, large projects, experience."
+      },
+      "start": []
+    },
+    {
+      "id": "check",
+      "name": { "zh": "查它做得对不对", "en": "Check its work" },
+      "description": {
+        "zh": "测试、复查、评估。",
+        "en": "Tests, review, evaluation."
+      },
+      "start": []
+    },
+    {
+      "id": "safety",
+      "name": { "zh": "安全与隐私", "en": "Stay safe" },
+      "description": {
+        "zh": "权限、密钥、提示注入、丢文件。",
+        "en": "Permissions, keys, injection, lost files."
+      },
+      "start": ["said-done"]
+    },
+    {
+      "id": "many",
+      "name": { "zh": "几个 agent 一起干", "en": "Several agents" },
+      "description": {
+        "zh": "几个 agent 分工、互相复查、自动化。",
+        "en": "Sharing work, reviewing each other, automation."
+      },
+      "start": []
+    },
+    {
+      "id": "build",
+      "name": { "zh": "自己造一个", "en": "Build one" },
+      "description": {
+        "zh": "写一个 agent，或者一个 AI 应用。",
+        "en": "Writing an agent, or an AI application."
+      },
+      "start": []
+    },
+    {
+      "id": "society",
+      "name": { "zh": "它改变了什么", "en": "What it changes" },
+      "description": {
+        "zh": "工作、教育、版权、行业、争论。",
+        "en": "Work, education, copyright, industry, debate."
+      },
+      "start": []
+    }
+  ]
+}
