@@ -1,7 +1,6 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
-import { Window } from 'happy-dom';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -9,6 +8,7 @@ import {
 	PROJECT_ROOT,
 	breakEntry,
 	breakTopics,
+	browserPage,
 	buildSite,
 	contrastRatio,
 	copyFixtures,
@@ -45,9 +45,10 @@ function page(...parts: string[]): string {
  * what the reader sees before any script fills it.
  */
 function dom(...parts: string[]): Document {
-	const window = new Window({ url: `https://agentera.link/${parts.join('/')}` });
-	window.document.write(page(...parts));
-	return window.document as unknown as Document;
+	return browserPage(
+		page(...parts),
+		`https://agentera.link/${parts.join('/')}`,
+	).document;
 }
 
 /** The parts of the file name of a page of `listPages`. */
@@ -1559,5 +1560,18 @@ describe('the votes', () => {
 		expect(page('zh', 'privacy', 'index.html')).toContain('三十天');
 		expect(page('en', 'privacy', 'index.html')).toContain('The address itself is never kept');
 		expect(page('en', 'privacy', 'index.html')).toContain('thirty days');
+	});
+
+	it('says that a vote keeps the pick, the time and the hash', () => {
+		// The row holds the time of the vote to the millisecond, so the
+		// page says the date and the time, not the day alone.
+		expect(page('zh', 'privacy', 'index.html')).toContain('这条推荐');
+		expect(page('zh', 'privacy', 'index.html')).toContain('投票的日期和时间');
+		expect(page('zh', 'privacy', 'index.html')).toContain('哈希值');
+		expect(page('en', 'privacy', 'index.html')).toContain('keeps the pick');
+		expect(page('en', 'privacy', 'index.html')).toContain(
+			'the date and the time of the vote',
+		);
+		expect(page('en', 'privacy', 'index.html')).toContain('a hash made of that pick');
 	});
 });

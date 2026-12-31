@@ -10,6 +10,7 @@ import {
 import path from 'node:path';
 
 import { dump as dumpYaml, load as parseYaml } from 'js-yaml';
+import { Window } from 'happy-dom';
 
 export const PROJECT_ROOT = path.resolve(import.meta.dirname, '..');
 export const FIXTURE_CONTENT = path.join(PROJECT_ROOT, 'test/fixtures/content');
@@ -115,6 +116,31 @@ export function copyFixtures(): string {
 	const dir = makeTestTemp('content-');
 	copyTree(FIXTURE_CONTENT, dir);
 	return dir;
+}
+
+/**
+ * A page, in a browser of its own.
+ *
+ * The scripts of the page do not run, so this is the page as it is served:
+ * what the reader sees before any script fills it. A test that wants the
+ * script to run calls the script itself, with the document of this browser.
+ *
+ * The types of happy-dom are not the types of a browser, so the document is
+ * seen as the document of a browser.
+ */
+export function browserPage(
+	html: string,
+	url: string,
+): {
+	document: Document;
+	KeyboardEvent: typeof KeyboardEvent;
+} {
+	const window = new Window({ url });
+	window.document.write(html);
+	return {
+		document: window.document as unknown as Document,
+		KeyboardEvent: window.KeyboardEvent as unknown as typeof KeyboardEvent,
+	};
 }
 
 /**

@@ -4,7 +4,9 @@
  * The site is static: the votes change between two builds, so the browser
  * asks the API and fills the page. Without the browser, or when the API
  * does not answer, the page stays as it was built: no button, no count and
- * no list.
+ * no list. When a vote fails, the pick goes back to that as well: the vote
+ * may have gone through and the answer been lost, so the page says nothing
+ * about that pick rather than something that may be wrong.
  */
 
 import { VOTE_LABELS, type VoteLabels } from './labels';
@@ -114,6 +116,22 @@ function fillSlot(
 	};
 	show(answer.counts?.[pick] ?? 0);
 
+	/**
+	 * The page as it was built: no button and no number of votes.
+	 *
+	 * The vote may have gone through and the answer may have been lost,
+	 * so what the page says about this pick may be wrong. The page says
+	 * nothing then, and the reader may try again.
+	 */
+	const restore = () => {
+		button.remove();
+		if (counter !== null) {
+			counter.remove();
+			counter = null;
+		}
+		slot.setAttribute('hidden', '');
+	};
+
 	const vote = async () => {
 		const next = !pressed;
 		try {
@@ -122,13 +140,19 @@ function fillSlot(
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ pick, vote: next }),
 			});
-			if (!response.ok) return;
+			if (!response.ok) {
+				restore();
+				return;
+			}
 			const answer = (await response.json()) as { count?: number };
 			pressed = next;
 			button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
 			show(answer.count ?? 0);
 		} catch {
-			// The vote did not go through: the button stays as it was.
+			// The vote did not go through, or the answer was lost: the
+			// page goes back to what it was built, and nothing of the
+			// reader stands there.
+			restore();
 		}
 	};
 

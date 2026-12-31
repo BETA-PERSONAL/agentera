@@ -1,9 +1,10 @@
 -- The votes of the readers.
 --
 -- The address of a reader is never stored. The row holds the name of the
--- pick, the day of the vote, and a hash of the pick and the address: the
--- hash stands for one reader of one pick, and the pick is inside it, so the
--- votes of one reader cannot be linked to each other.
+-- pick, the date and the time of the vote (in milliseconds), and a hash of
+-- the pick and the address: the hash stands for one reader of one pick, and
+-- the pick is inside it, so the votes of one reader cannot be linked to
+-- each other.
 --
 -- The row is deleted when the vote is older than thirty days. The Function
 -- deletes the old rows itself, on every request it answers.

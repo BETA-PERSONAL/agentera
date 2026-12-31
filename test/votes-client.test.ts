@@ -1,11 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { Window } from 'happy-dom';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { initVotes } from '../src/lib/votes-client';
-import { buildSite, contentWithMorePicks } from './helpers';
+import { browserPage, buildSite, contentWithMorePicks } from './helpers';
 import type { PublishedPick } from '../src/lib/votes';
 
 let outDir = '';
@@ -25,16 +24,10 @@ function page(...parts: string[]): {
 	document: Document;
 	KeyboardEvent: typeof KeyboardEvent;
 } {
-	const window = new Window({
-		url: `https://agentera.link/${parts.join('/')}`,
-	});
-	window.document.write(readFileSync(path.join(outDir, ...parts), 'utf8'));
-	// The types of happy-dom are not the types of a browser, so the
-	// document is seen as the document of a browser.
-	return {
-		document: window.document as unknown as Document,
-		KeyboardEvent: window.KeyboardEvent as unknown as typeof KeyboardEvent,
-	};
+	return browserPage(
+		readFileSync(path.join(outDir, ...parts), 'utf8'),
+		`https://agentera.link/${parts.join('/')}`,
+	);
 }
 
 /** What the API was asked, and what it answers. */
@@ -57,6 +50,8 @@ function api(answer: {
 	brokenGet?: boolean;
 	/** The POST is refused. */
 	refusedPost?: boolean;
+	/** The POST does not arrive. */
+	brokenPost?: boolean;
 }): Api {
 	const calls: Call[] = [];
 	const doFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -71,6 +66,7 @@ function api(answer: {
 			return json(answer.get ?? { counts: {}, mine: [] });
 		}
 		if (answer.refusedPost) return new Response('no', { status: 500 });
+		if (answer.brokenPost) throw new Error('the answer is lost');
 		return json(answer.post ?? { count: 1, voted: true });
 	};
 	return { calls, fetch: doFetch as typeof fetch };
@@ -144,7 +140,7 @@ describe('the button of the vote', () => {
 		expect(hidden).toBeNull();
 	});
 
-	it('votes when the keyboard presses it', async () => {
+	it('votes when the reader activates the button', async () => {
 		const window = page('zh', 'picked', 'index.html');
 		const { calls, fetch } = api({ get: { counts: {}, mine: [] } });
 		await initVotes({ document: window.document, fetch });
@@ -154,8 +150,9 @@ describe('the button of the vote', () => {
 		);
 		expect(button).not.toBeNull();
 
-		// The keyboard of a browser: the key goes down, and the browser
-		// sends the click of a button.
+		// The button is a real button, so the keyboard of the browser
+		// sends the click of it. The test plays that activation: the key
+		// goes down, and the browser clicks the button.
 		button?.dispatchEvent(
 			new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
 		);
@@ -200,7 +197,7 @@ describe('the button of the vote', () => {
 		expect(window.document.querySelector('.vote-button')).toBeNull();
 	});
 
-	it('leaves the button as it is when the vote is refused', async () => {
+	it('leaves the page as it was when the vote is refused', async () => {
 		const window = page('zh', 'picked', 'index.html');
 		const { fetch } = api({
 			get: { counts: { 'first-article': 1 }, mine: [] },
@@ -214,11 +211,56 @@ describe('the button of the vote', () => {
 		button?.click();
 		await settle();
 
-		expect(button?.getAttribute('aria-pressed')).toBe('false');
+		// The vote may have gone through and the answer lost, so the page
+		// says nothing about this pick any more.
 		expect(
-			window.document.querySelector('.vote-slot[data-pick="first-article"] .vote-count')
-				?.textContent,
-		).toBe('1 票');
+			window.document.querySelector('.vote-slot[data-pick="first-article"] button'),
+		).toBeNull();
+		expect(
+			window.document.querySelector('.vote-slot[data-pick="first-article"] .vote-count'),
+		).toBeNull();
+		expect(
+			window.document
+				.querySelector('.vote-slot[data-pick="first-article"]')
+				?.hasAttribute('hidden'),
+		).toBe(true);
+		// The other pick is untouched, and so is the rest of the page.
+		expect(
+			window.document.querySelector('.vote-slot[data-pick="second-article"] button'),
+		).not.toBeNull();
+		expect(window.document.querySelector('.pick')?.textContent).toContain(
+			'怎样做一个能把活干完的 agent',
+		);
+	});
+
+	it('leaves the page as it was when the answer is lost', async () => {
+		const window = page('zh', 'picked', 'index.html');
+		const { fetch } = api({
+			get: { counts: { 'first-article': 1 }, mine: [] },
+			brokenPost: true,
+		});
+		await initVotes({ document: window.document, fetch });
+
+		const button = window.document.querySelector<HTMLElement>(
+			'.vote-slot[data-pick="first-article"] button',
+		);
+		button?.click();
+		await settle();
+
+		expect(
+			window.document.querySelector('.vote-slot[data-pick="first-article"] button'),
+		).toBeNull();
+		expect(
+			window.document.querySelector('.vote-slot[data-pick="first-article"] .vote-count'),
+		).toBeNull();
+		expect(
+			window.document
+				.querySelector('.vote-slot[data-pick="first-article"]')
+				?.hasAttribute('hidden'),
+		).toBe(true);
+		expect(
+			window.document.querySelector('.vote-slot[data-pick="second-article"] button'),
+		).not.toBeNull();
 	});
 
 	it('asks for nothing on a page with no pick and no list', async () => {

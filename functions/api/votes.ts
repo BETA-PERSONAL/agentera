@@ -168,7 +168,7 @@ async function write(
 	const token = await fingerprint(env.VOTE_SECRET!, pick, address);
 	if (body.vote) {
 		// A second vote of the same address changes nothing: the row is
-		// already there, and the day of the first vote stays.
+		// already there, and the time of the first vote stays.
 		await env.DB!.prepare(
 			'INSERT OR IGNORE INTO votes (pick, token, created_at) VALUES (?, ?, ?)',
 		)

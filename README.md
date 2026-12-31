@@ -87,11 +87,11 @@ five most liked picks of the last thirty days. The votes live in a D1
 database, and the API that keeps them is a Cloudflare Pages Function under
 `/api/votes`.
 
-What the site keeps of a vote: the name of the pick, the day of the vote, and
-a hash of the pick and the address of the reader. The address itself is never
-kept, and the hash holds the pick, so the votes of one reader cannot be
-linked to each other. A vote older than thirty days is deleted by the next
-request.
+What the site keeps of a vote: the name of the pick, the date and the time of
+the vote, and a hash of the pick and the address of the reader. The address
+itself is never kept, and the hash holds the pick, so the votes of one reader
+cannot be linked to each other. A vote older than thirty days is deleted by
+the next request.
 
 The site is static, so the button of the vote and the list of the most liked
 are drawn by the browser, and only when the API answers. Without JavaScript,
